@@ -12,6 +12,7 @@ were asked in. Distances: l2 is the squared euclidean distance, cosine is 1 - co
 from __future__ import annotations
 
 import copy
+import itertools
 import json
 import re
 import uuid
@@ -66,6 +67,9 @@ def _schema(space: str, h: dict) -> dict:
                      "space": space, "source_key": "#document", "hnsw": dict(hnsw)}}}}}}
 
 
+_COUNTER = itertools.count()
+
+
 class Record:
     __slots__ = ("id", "embedding", "document", "metadata", "uri")
 
@@ -76,6 +80,7 @@ class Record:
 class CCollection:
     def __init__(self, name: str, database: str, tenant: str, metadata, space: str, hnsw: dict):
         self.id = str(uuid.uuid4())
+        self.created = next(_COUNTER)
         self.name, self.database, self.tenant, self.metadata = name, database, tenant, metadata
         self.space, self.hnsw = space, hnsw
         self.records: dict[str, Record] = {}            # insertion order = Chroma's offset order
@@ -150,7 +155,7 @@ class Simulator:
             if method == "POST":
                 return 200, self._create(db, tenant, dbname, data or {})
             if method == "GET":
-                return 200, [c.view() for c in db["collections"].values()]
+                return 200, [c.view() for c in sorted(db["collections"].values(), key=lambda c: c.created)]
         if rest == "collections_count" and method == "GET":
             return 200, len(db["collections"])
         parts = rest.split("/")
@@ -167,6 +172,9 @@ class Simulator:
             if method == "PUT":
                 return 200, self._modify(db, self._by_id(db, key), data or {})
         c = self._by_id(db, key)
+        if (method, action) == ("POST", "search"):
+            raise CError(501, "ChromaError", "Error executing plan: Not implemented: Search operation is not implemented "
+                                             "for local executor")
         handler = {("POST", "add"): self._add, ("POST", "upsert"): self._upsert, ("POST", "update"): self._update,
                    ("POST", "delete"): self._delete, ("POST", "get"): self._get, ("POST", "query"): self._query,
                    ("GET", "count"): lambda c, d, r: (200, len(c.records))}.get((method, action))
@@ -219,9 +227,16 @@ class Simulator:
             raise CError(409, "ChromaError", f"Collection [{name}] already exists")
         metadata = data.get("metadata")
         cfg = ((data.get("configuration") or {}).get("hnsw") or {}) if isinstance(data.get("configuration"), dict) else {}
+        cfg = dict(cfg)
+        if "space" in cfg and cfg["space"] not in SPACES:
+            raise unparsable(f"configuration.hnsw.space: unknown variant `{cfg['space']}`, expected one of `l2`, "
+                             f"`cosine`, `ip` at line 1 column {_value_end(raw_body(data), ['configuration', 'hnsw', 'space'])}")
+        legacy = {"hnsw:construction_ef": "ef_construction", "hnsw:search_ef": "ef_search", "hnsw:M": "max_neighbors",
+                  "hnsw:sync_threshold": "sync_threshold", "hnsw:resize_factor": "resize_factor"}
+        for k, field in legacy.items():
+            if k in (metadata or {}) and field not in cfg:
+                cfg[field] = metadata[k]
         space = cfg.get("space") or (metadata or {}).get("hnsw:space") or "l2"
-        if space not in SPACES:
-            raise invalid(f"Invalid space: {space}")
         c = CCollection(name, dbname, tenant, metadata, space, cfg)
         db["collections"][name] = c
         return c.view()
@@ -231,12 +246,18 @@ class Simulator:
         if new is not None and new != c.name:
             self._check_name(new)
             if new in db["collections"]:
-                raise CError(409, "ChromaError", f"Collection [{new}] already exists")
+                raise CError(500, "InternalError", "Database error: error returned from database: (code: 2067) UNIQUE "
+                                                   "constraint failed: collections.name, collections.database_id")
             del db["collections"][c.name]
             c.name = new
             db["collections"][new] = c
         if data.get("new_metadata") is not None:
             c.metadata = data["new_metadata"]
+        hnsw = ((data.get("new_configuration") or {}).get("hnsw") or {}) \
+            if isinstance(data.get("new_configuration"), dict) else {}
+        for k in ("ef_search", "num_threads", "batch_size", "sync_threshold", "resize_factor"):
+            if k in hnsw:
+                c.hnsw[k] = hnsw[k]
         return {}
 
     # ---- writing records ----------------------------------------------------------------------------------------
@@ -253,11 +274,22 @@ class Simulator:
                 raise invalid("Inconsistent number of IDs, embeddings, documents, URIs and metadatas")
         for i, md in enumerate(cols["metadatas"] or []):
             for key, val in (md or {}).items():
-                if not (val is None or isinstance(val, (str, int, float, bool))):
+                if not self._metadata_value_ok(val):
                     raise unparsable(f"metadatas[{i}].{key}: data did not match any variant of untagged enum "
-                                     f"MetadataValue at line 1 column {_value_end(raw, ['metadatas', i])}")
+                                     f"MetadataValue at line 1 column {_meta_column(raw, ['metadatas', i, key])}")
+        if cols["metadatas"] is not None:                # empty arrays are not kept
+            cols["metadatas"] = [None if md is None else ({k: v for k, v in md.items() if v != []} or None)
+                                 for md in cols["metadatas"]]
         return [(ids[i], *(cols[k][i] if cols[k] is not None else None for k in
                            ("embeddings", "documents", "metadatas", "uris"))) for i in range(n)]
+
+    def _metadata_value_ok(self, val) -> bool:
+        if val is None or isinstance(val, (str, int, float, bool)):
+            return True
+        if isinstance(val, list) and self.major >= (1, 5):          # 1.5: arrays of one scalar type
+            kinds = {bool if isinstance(v, bool) else (float if isinstance(v, (int, float)) else type(v)) for v in val}
+            return all(isinstance(v, (str, int, float, bool)) for v in val) and len(kinds) <= 1
+        return False
 
     def _check_dim(self, c: CCollection, rows: list):
         for _, emb, *_ in rows:
@@ -341,7 +373,7 @@ class Simulator:
     # ---- reading records ----------------------------------------------------------------------------------------
     def _predicate(self, where, wdoc):
         from . import cfilter
-        w = cfilter.compile_where(where)
+        w = cfilter.compile_where(where, self.major)
         d = cfilter.compile_document(wdoc)
         return lambda r: w(r.metadata or {}) and d(r.document)
 
@@ -371,6 +403,8 @@ class Simulator:
         n = data.get("n_results", 10)
         pred = self._predicate(data.get("where"), data.get("where_document"))
         ids = data.get("ids")
+        if ids is not None and any(i not in c.records for i in ids):
+            raise CError(500, "InternalError", "Error executing plan: Internal error: Error finding id")
         qs = data["query_embeddings"]
         for q in qs:
             if c.dimension is not None and len(q) != c.dimension:
@@ -397,6 +431,17 @@ def _value_end(raw: str, path: list) -> int:
     from .qdrant import value_end
     end = value_end(raw, path)
     return end if end is not None else len(raw)
+
+
+def _meta_column(raw: str, path: list) -> int:
+    """serde reports a bad metadata value where it ends, one further when it closes its object."""
+    end = _value_end(raw, path)
+    rest = raw[end:].lstrip(" \t\r\n")
+    return end + 1 if rest.startswith("}") else end
+
+
+def raw_body(data) -> str:
+    return json.dumps(data)
 
 
 def _end(raw: str) -> str:

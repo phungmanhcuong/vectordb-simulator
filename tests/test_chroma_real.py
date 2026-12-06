@@ -8,6 +8,9 @@ FLOORS = {
     ("1.3", "base.json"): 1.0,
     ("1.4", "base.json"): 1.0,
     ("1.5", "base.json"): 1.0,
+    ("1.3", "probe_c1.json"): 1.0,
+    ("1.4", "probe_c1.json"): 1.0,
+    ("1.5", "probe_c1.json"): 1.0,
 }
 
 

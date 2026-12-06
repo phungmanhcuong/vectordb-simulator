@@ -33,24 +33,26 @@ def _cmp(op: str, have, want) -> bool:
     return {"$gt": have > want, "$gte": have >= want, "$lt": have < want, "$lte": have <= want}[op]
 
 
-def compile_where(w: Any) -> Callable[[dict], bool]:
+def compile_where(w: Any, version: tuple = (1, 5)) -> Callable[[dict], bool]:
     if not w:
         return lambda md: True
     if not isinstance(w, dict) or len(w) != 1:
         raise _invalid()
     (key, cond), = w.items()
     if key in ("$and", "$or"):
-        parts = [compile_where(x) for x in cond]
+        parts = [compile_where(x, version) for x in cond]
         return (lambda md: all(p(md) for p in parts)) if key == "$and" else (lambda md: any(p(md) for p in parts))
     if not isinstance(cond, dict):
         cond = {"$eq": cond}
     if len(cond) != 1:
         raise _invalid()
     (op, val), = cond.items()
+    if op in ("$contains", "$not_contains") and version < (1, 5) and not isinstance(val, str):
+        raise _invalid()
 
     def pred(md: dict) -> bool:
         if key not in md or md[key] is None:
-            return op in ("$ne", "$nin")
+            return op in ("$ne", "$nin", "$not_contains")
         have = md[key]
         if op == "$eq":
             return _eq(have, val)
@@ -62,6 +64,9 @@ def compile_where(w: Any) -> Callable[[dict], bool]:
             return not any(_eq(have, x) for x in val)
         if op in ("$gt", "$gte", "$lt", "$lte"):
             return _cmp(op, have, val)
+        if op in ("$contains", "$not_contains"):            # membership in an array value (1.5)
+            hit = isinstance(have, list) and any(_eq(x, val) for x in have)
+            return hit if op == "$contains" else not hit
         raise _invalid()
     return pred
 

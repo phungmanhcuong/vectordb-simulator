@@ -309,9 +309,19 @@ def _matrix_rows(resp):
     return rows
 
 
+def _collection_list(resp):
+    """Chroma lists collections in an order that changes from run to run (measured): compare them by name."""
+    if isinstance(resp, list) and resp and all(isinstance(x, dict) and "configuration_json" in x for x in resp):
+        return sorted(resp, key=lambda x: str(x.get("name")))
+    return None
+
+
 def same_response(a, b, body, ties=None) -> bool:
     if a == b:
         return True
+    la, lb = _collection_list(a), _collection_list(b)
+    if la is not None and lb is not None:
+        return la == lb
     ca, cb = _chroma_hits(a), _chroma_hits(b)
     if ca is not None and cb is not None:
         strip = {k: v for k, v in a.items() if k not in ("ids", "distances", "embeddings", "documents", "metadatas",
