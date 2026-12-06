@@ -62,6 +62,8 @@ def compile_where(w: Any, version: tuple = (1, 5)) -> Callable[[dict], bool]:
     (op, val), = cond.items()
     if op in ("$contains", "$not_contains") and version < (1, 5) and not isinstance(val, str):
         raise _invalid()
+    if op in ("$contains", "$not_contains") and not (isinstance(val, (str, bool)) or _num(val)):
+        raise _invalid()                               # 1.5: the operand is one scalar, never a list (recorded)
     if op in ("$in", "$nin") and (not isinstance(val, list) or not val or len({_kind(x) for x in val}) > 1):
         raise _invalid()
     if op in ("$gt", "$gte", "$lt", "$lte") and not _num(val):

@@ -577,6 +577,8 @@ class Simulator:
                 data.get("where_document") is None:     # recorded: only an unfiltered query fails on a missing id
             raise CError(500, "InternalError", "Error executing plan: Internal error: Error finding id")
         qs = data["query_embeddings"]
+        if len({len(q) for q in qs}) > 1:
+            raise invalid("Inconsistent dimensions in provided embeddings")
         for q in qs:
             if c.dimension is not None and len(q) != c.dimension:
                 raise invalid(f"Collection expecting embedding with dimension of {c.dimension}, got {len(q)}")

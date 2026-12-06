@@ -32,6 +32,9 @@ FLOORS = {
     ("1.3", "gemini_r3a.json"): 0.97,
     ("1.4", "gemini_r3a.json"): 0.97,
     ("1.5", "gemini_r3a.json"): 0.97,
+    ("1.3", "holdout_h1.json"): 0.97,
+    ("1.4", "holdout_h1.json"): 0.97,
+    ("1.5", "holdout_h1.json"): 0.97,
 }
 
 

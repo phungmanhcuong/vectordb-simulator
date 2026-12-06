@@ -85,3 +85,11 @@ Fixes for these are made after the score, with their own new scenario file; the 
 - **`/search`** answers 501 on a local Chroma server; the simulator checks the body as Chroma does and answers the
   same 501.
 - `num_threads` in a collection's schema is the server's CPU count (8 where recorded); the simulator always says 8.
+
+## Chroma held-out result
+
+The held-out file (40 scenarios written by Gemini, never seen while fixing) was scored once on the frozen engine
+5358f15: **38 of 40 on 1.3, 1.4 and 1.5** (steps: outcome 100/100/99.8%, values 99.3/99.3/99.5%). Real 1.5 recorded
+twice agreed with itself on 39 of 40 (collection list paging is random). The two rules it found were fixed after the
+score was stored: on 1.5 a `$contains` operand must be one scalar, and query embeddings of different lengths answer
+"Inconsistent dimensions in provided embeddings". Now 39 or 40 of 40; the rest is the random paging.
