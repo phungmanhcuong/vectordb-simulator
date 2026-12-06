@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import copy
+import http.client
 import json
 import math
 import re
@@ -377,6 +378,10 @@ class Simulator(Persistent):
                                  f"line 1 column {_meta_column(raw, ['metadata', key])}")
         if metadata == {}:
             raise invalid("Validation error: metadata: Metadata cannot be empty")
+        if self.major >= (1, 5) and isinstance(metadata, dict) and any(isinstance(v, list) for v in metadata.values()):
+            # recorded twice on 1.5.9 (fresh servers): an array in a collection's metadata makes the server drop the
+            # connection without an answer; nothing is created and the server goes on
+            raise http.client.RemoteDisconnected("Remote end closed connection without response")
         given = isinstance(data.get("configuration"), dict) and data["configuration"].get("hnsw") is not None
         cfg = ((data.get("configuration") or {}).get("hnsw") or {}) if isinstance(data.get("configuration"), dict) else {}
         cfg = dict(cfg)

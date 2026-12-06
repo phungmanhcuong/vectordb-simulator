@@ -155,3 +155,15 @@ def test_the_command_line_serves_and_keeps_its_state(tmp_path):
     finally:
         proc.send_signal(signal.SIGTERM)
         proc.wait(timeout=10)
+
+
+def test_chroma_15_drops_the_connection_on_an_array_in_collection_metadata():
+    """Recorded twice on Chroma 1.5.9: no answer at all, nothing created, the server goes on; 1.4 answers 422."""
+    import http.client
+    body = {"name": "arr_col", "metadata": {"tags": ["x", "y"]}}
+    with chroma.Simulator(version="1.5").start() as server:
+        with pytest.raises((http.client.RemoteDisconnected, urllib.error.URLError, ConnectionError)):
+            call(server.url + D + "/collections", "POST", body)
+        assert json.loads(call(server.url + D + "/collections_count")[2]) == 0
+    with chroma.Simulator(version="1.4").start() as server:
+        assert call(server.url + D + "/collections", "POST", body)[0] == 422

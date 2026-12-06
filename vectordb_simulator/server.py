@@ -18,6 +18,7 @@ Qdrant's gRPC API is not served (REST only).
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import signal
 import sys
@@ -62,6 +63,9 @@ def _handler(sim):
             method = self.command.upper()
             try:
                 status, out = sim.request("GET" if method == "HEAD" else method, self.path, self._body())
+            except http.client.RemoteDisconnected:      # the real server drops this request's connection unanswered
+                self.close_connection = True
+                return
             except Exception as e:  # noqa: BLE001   (a simulator bug must not kill the server)
                 status, out = 500, {"error": "InternalError", "message": f"simulator error: {e!r}"}
             if isinstance(out, Text):

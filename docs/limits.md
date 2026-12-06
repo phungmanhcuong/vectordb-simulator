@@ -122,7 +122,9 @@ Each remaining difference in the recorded files was checked against the real ser
   than the page of a recording.
 - **Chroma 1.4, a filtered query right after an upsert**: real 1.4.1 returned three different results over 10 fresh
   runs; the simulator returns the most frequent one (6 of 10).
-- **Chroma 1.5 crashed** on one request (no response at all); there is no answer to imitate.
+- **Chroma 1.5 drops the connection** (no answer at all) when a collection is created with an array in its metadata;
+  recorded twice, nothing is created. The simulator does the same: a direct call raises
+  `http.client.RemoteDisconnected`, the HTTP server closes the connection unanswered.
 
 Cosine distances of Chroma now follow two paths, both fitted on every recording: through the index (unit vectors, then
 1 - dot) and, for a filtered query, by brute force (1 - dot / (|a| |b|)).
