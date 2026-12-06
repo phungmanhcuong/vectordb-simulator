@@ -17,7 +17,7 @@ import math
 import struct
 from array import array
 
-from .core import dot, f32, higher_is_better, l1, l2sq, norm
+from .core import dot, f32, higher_is_better, l1, l2sq, norm, short32
 
 EPSILON = 1.1920929e-07          # f32::EPSILON
 
@@ -31,7 +31,7 @@ class Sparse:
         self.values = [f32(float(v)) for _, v in pairs]
 
     def as_dict(self):
-        return {"indices": list(self.indices), "values": list(self.values)}
+        return {"indices": list(self.indices), "values": [short32(v) for v in self.values]}
 
     def get(self) -> dict:
         return dict(zip(self.indices, self.values))

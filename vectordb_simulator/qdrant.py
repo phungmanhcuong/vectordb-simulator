@@ -16,8 +16,8 @@ import time
 import uuid
 from json.decoder import scanstring
 
-from . import qfilter, qsearch
-from .core import BadVector, Collection, Space, f32, higher_is_better
+from . import qfilter, qsearch, qvalidate
+from .core import BadVector, Collection, Space, f32, higher_is_better, short32
 
 VERSIONS = ("1.18", "1.19", "1.20")
 DISTANCES = {"Cosine": "cosine", "Dot": "dot", "Euclid": "euclid", "Manhattan": "manhattan"}
@@ -60,18 +60,6 @@ def invalid(field_errors: list) -> QError:
 
 
 # ---- numbers as Qdrant prints them -------------------------------------------------------------------------------
-def short32(x: float) -> float:
-    """The float32 nearest to x, as the shortest decimal that reads back to it (what Rust prints for an f32)."""
-    v = f32(x)
-    if v != v or v in (float("inf"), float("-inf")) or v == 0.0:
-        return v
-    for p in range(1, 10):
-        s = float(f"{v:.{p}g}")
-        if f32(s) == v:
-            return s
-    return v
-
-
 # ---- point ids ---------------------------------------------------------------------------------------------------
 def parse_id(value):
     """An id as Qdrant reads it: an unsigned 64-bit integer or a UUID in any form the uuid crate reads."""
@@ -82,17 +70,8 @@ def parse_id(value):
             return str(uuid.UUID(value))
         except ValueError:
             pass
-    raise fmt(f"value {_show(value)} is not a valid point ID, valid values are either an unsigned integer or a UUID")
-
-
-def _show(value) -> str:
-    if isinstance(value, str):
-        return value
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, float) and value == int(value) and abs(value) < 1e16:
-        return repr(value)
-    return json.dumps(value)
+    raise fmt(f"value {qvalidate.id_text(value)} is not a valid point ID, valid values are either an unsigned integer "
+              "or a UUID")
 
 
 def id_order(pid):
@@ -150,6 +129,21 @@ def end_column(raw: str) -> str:
     """The position of the last character of the body: where serde reports errors of the request as a whole."""
     lines = raw.split("\n")
     return f" at line {len(lines)} column {len(lines[-1])}"
+
+
+def value_start(raw: str, path: list) -> int | None:
+    end = value_end(raw, path)
+    if end is None:
+        return None
+    dec = json.JSONDecoder()
+    for i in range(end - 1, -1, -1):          # the value that ends there starts at the first index that decodes to it
+        try:
+            _, e = dec.raw_decode(raw, i)
+        except ValueError:
+            continue
+        if e == end and raw[i] in "[{":
+            return i
+    return None
 
 
 def column(raw: str, path: list) -> str:
@@ -244,6 +238,12 @@ class Simulator:
         if len(parts) < 2 or parts[0] != "collections":
             raise QError(404, "")
         name, rest = parts[1], parts[2:]
+        try:
+            self._validate(method, rest, data)
+        except qvalidate.Format as e:
+            raise self._format(e, raw) from None
+        except qvalidate.Invalid as e:
+            raise invalid(e.items) from None
         if not rest:
             if method == "PUT":
                 return self._create(name, data, raw)
@@ -256,11 +256,13 @@ class Simulator:
         if rest == ["exists"] and method == "GET":
             return 200, {"exists": name in self.collections or name in self.aliases}
         if rest == ["aliases"] and method == "GET":
-            self._get(name)
             return 200, {"aliases": [{"alias_name": a, "collection_name": c} for a, c in self.aliases.items()
                                      if c == name]}
         self._check_filters(method, rest, data, raw)
         self._check_limits("/".join(rest), data)
+        rules = qvalidate.check_points_rules("/".join(rest), method, data)
+        if rules:
+            raise invalid(rules)
         if name in self.collections or name in self.aliases:
             c = self._get(name)
             if c.strict and c.strict.get("enabled"):
@@ -333,6 +335,38 @@ class Simulator:
                     not 0 <= mmr["diversity"] <= 1:
                 shown = repr(f32(mmr["diversity"]))
                 raise invalid([f"internal.query.mmr.diversity: value {shown} invalid, must be from 0.0 to 1.0"])
+
+    def _validate(self, method: str, rest: list, data):
+        """Format errors first (the parser), then rule errors (422), before the request runs."""
+        if not isinstance(data, dict):
+            return
+        where = "/".join(rest)
+        if not rest and method in ("PUT", "PATCH"):
+            qvalidate.check_collection_body(data, self.major, patch=method == "PATCH")
+            rules = qvalidate.collection_rules(data)
+        elif where == "index" and method == "PUT":
+            qvalidate.check_index_body(data)
+            rules = qvalidate.index_rules(data)
+        else:
+            qvalidate.check_points_body(where, method, data, 0)
+            rules = None
+        if rules:
+            raise qvalidate.Invalid(rules)
+
+    def _format(self, e, raw: str) -> QError:
+        if e.path is None:
+            where = end_column(raw)
+        elif e.path == []:
+            where = ""
+        elif e.path[-1] is None:
+            where = column(raw, e.path[:-1])
+        elif e.at_start:
+            start = value_start(raw, e.path)
+            where = "" if start is None else f" at line 1 column {start}"
+        else:
+            end = value_end(raw, e.path)
+            where = "" if end is None else f" at line 1 column {end}"
+        return fmt(e.message + where)
 
     READS = ("points/search", "points/search/batch", "points/query", "points/query/batch", "points/recommend",
              "points/recommend/batch", "points/discover", "points/discover/batch", "points/search/groups",
@@ -461,7 +495,7 @@ class Simulator:
                 qfilter.check_filter(body.get("filter"), version=self.major)
             except qfilter.FilterError as e:
                 if e.kind == "format":
-                    raise fmt(e.message + column(raw, path)) from None
+                    raise fmt(e.message + end_column(raw)) from None
                 raise invalid([f"{self.REQUEST_NAMES.get(where, 'request')}.{e.path}: {e.message}"]) from None
 
     # ---- collections -----------------------------------------------------------------------------------------
@@ -478,15 +512,11 @@ class Simulator:
         parsed = self._vectors_config(vectors)
         if parsed is None:
             raise fmt("data did not match any variant of untagged enum VectorsConfig" + column(raw, ["vectors"]))
-        ef = (data.get("hnsw_config") or {}).get("ef_construct")
-        if isinstance(ef, int) and ef < 4:
-            raise invalid([f"hnsw_config.ef_construct: value {ef} invalid, must be 4 or larger"])
-        fst = (data.get("hnsw_config") or {}).get("full_scan_threshold")
-        if isinstance(fst, int) and fst < 10:
-            raise invalid([f"hnsw_config.full_scan_threshold: value {fst} invalid, must be 10 or larger"])
         if name in self.collections:
             raise QError(409, f"Wrong input: Collection `{name}` already exists!")
         cfg, unnamed = parsed
+        for dup in (n for n in (data.get("sparse_vectors") or {}) if n in cfg):
+            raise wrong(f"Dense and sparse vector names must be unique - duplicate found with '{dup}'")
         if data.get("sparse_vectors") and not cfg:
             unnamed = False
         c = QCollection(name, data, cfg, unnamed, data.get("sparse_vectors"))
@@ -499,6 +529,11 @@ class Simulator:
             return None
         size = v["size"]
         if not isinstance(size, int) or isinstance(size, bool) or size < 1 or v["distance"] not in DISTANCES:
+            return None
+        if v.get("datatype") not in (None, "float32", "uint8", "float16"):
+            return None
+        mv = v.get("multivector_config")
+        if mv is not None and (not isinstance(mv, dict) or mv.get("comparator") != "max_sim"):
             return None
         return {"size": size, "distance": v["distance"],
                 **{k: x for k, x in v.items() if k not in ("size", "distance")}}
@@ -520,7 +555,7 @@ class Simulator:
     def _patch(self, name: str, data: dict) -> bool:
         c = self._get(name)
         cfg = c.config
-        for k in ("optimizers_config", "hnsw_config", "wal_config"):
+        for k in ("optimizers_config", "hnsw_config"):         # wal_config cannot change after creation
             if isinstance(data.get(k), dict):
                 cfg[k] = {**(cfg.get(k) or {}), **data[k]}
         for k, v in (data.get("params") or {}).items():
@@ -531,13 +566,17 @@ class Simulator:
             if vname not in c.vectors:
                 raise wrong(f"Not existing vector name error: {vname}")
             for k, v in (upd or {}).items():
+                if k not in ("on_disk", "hnsw_config", "quantization_config"):
+                    continue                           # size, distance, datatype, multivector: fixed at creation
                 old = c.vectors[vname].get(k)
                 c.vectors[vname][k] = {**old, **v} if isinstance(old, dict) and isinstance(v, dict) else v
         for sname, upd in (data.get("sparse_vectors") or {}).items():
+            if sname not in c.sparse:
+                raise wrong(f"Not existing vector name error: {sname}")
             c.sparse[sname] = {**(c.sparse.get(sname) or {}), **(upd or {})}
         if isinstance(data.get("strict_mode_config"), dict):
             c.strict = {**(c.strict or {}), **data["strict_mode_config"]}
-        if any(k in data for k in ("optimizers_config", "hnsw_config", "vectors")):
+        if "optimizers_config" in data:
             c.patched = True
         return True
 
@@ -567,8 +606,9 @@ class Simulator:
                 segments = min(segments, 3)
             else:
                 status = "yellow"
-        out = {"status": status, "optimizer_status": "ok", "indexed_vectors_count": 0,
+        out = {"status": status, "optimizer_status": "ok",
                "points_count": len(c.core.points), "segments_count": segments,
+               "indexed_vectors_count": sum(c.stats.docs.values()),
                "config": {"params": params, "hnsw_config": hnsw, "optimizer_config": opt, "wal_config": wal,
                           "quantization_config": cfg.get("quantization_config"),
                           **({"strict_mode_config": c.strict} if c.strict is not None else {})},
@@ -663,26 +703,27 @@ class Simulator:
     def _check_dims(self, c: QCollection, vectors: dict):
         self._stored(c, vectors)
 
-    def _stored(self, c: QCollection, vectors: dict) -> tuple:
+    def _stored(self, c: QCollection, vectors: dict, named: bool = True) -> tuple:
         """({dense name: stored row}, {multi or sparse name: stored value}), every vector checked."""
         dense, special = {}, {}
         for k, v in vectors.items():
             sp = c.spaces[k]
             if sp.kind == "sparse":
                 if not isinstance(v, dict):
-                    raise wrong(f"Conversion between sparse and regular vectors failed for vector {k}")
+                    raise wrong("Conversion between sparse and regular vectors failed")
                 special[k] = qsearch.Sparse(v.get("indices", []), v.get("values", []))
                 continue
             if isinstance(v, dict):
-                raise wrong(f"Conversion between sparse and regular vectors failed for vector {k}")
+                raise wrong("Conversion between sparse and regular vectors failed")
             rows = v if v and isinstance(v[0], list) else [v]
+            if sp.kind != "multi" and (len(rows) > 1 or (v and isinstance(v[0], list))):
+                raise wrong("Conversion between multi and regular vectors failed")
             for r in rows:
                 if len(r) != sp.size:
-                    raise wrong(f"Vector dimension error: expected dim: {sp.size}, got {len(r)}")
+                    suffix = f" for vector '{k}'" if named and k and sp.kind == "dense" else ""
+                    raise wrong(f"Vector dimension error: expected dim: {sp.size}, got {len(r)}{suffix}")
             if sp.kind == "multi":
                 special[k] = sp.stored_multi(rows)
-            elif len(rows) > 1 or (v and isinstance(v[0], list)):
-                raise wrong(f"Conversion between multi and regular vectors failed for vector {k}")
             else:
                 dense[k] = list(sp.prepare_row(rows[0]))
         return dense, special
@@ -727,8 +768,19 @@ class Simulator:
 
     def _upsert(self, name, data, params, raw):
         c = self._get(name)
-        items = self._parse_points(c, data)
-        staged = [(pid, *self._stored(c, vectors), pay) for pid, vectors, pay in items]
+        if not data:
+            raise fmt("Invalid PointInsertOperations format")
+        if data.get("points") == [] or (isinstance(data.get("batch"), dict) and data["batch"].get("ids") == []):
+            raise bad("Empty update request")
+        if not qvalidate.upsert_vectors_ok(data):
+            raise fmt("data did not match any variant of untagged enum VectorStruct")
+        try:
+            items = self._parse_points(c, data)
+            staged = [(pid, *self._stored(c, vectors), pay) for pid, vectors, pay in items]
+        except QError as e:                            # found while applying: the operation id is used
+            if "dimension error" in e.message or "Conversion between" in e.message:
+                c.next_op()
+            raise
         try:
             c.core.upsert([(pid, dense, pay) for pid, dense, _, pay in staged])
         except BadVector as e:
@@ -744,6 +796,8 @@ class Simulator:
         return self._op_result(c, params, op)
 
     def _selected_ids(self, c: QCollection, data: dict) -> list:
+        if data.get("points") == []:
+            raise bad("Empty update request")
         if "points" in data:
             return [pid for pid in (parse_id(i) for i in data["points"]) if pid in c.core.points]
         if "filter" in data:
@@ -766,6 +820,10 @@ class Simulator:
     def _payload_targets(self, c: QCollection, data: dict) -> tuple:
         """(points that exist, the first id that does not). Real Qdrant changes the points that exist and then
         answers 404 for the first missing one; the operation id is used either way."""
+        if data.get("points") == []:
+            raise bad("Empty update request")
+        if "points" not in data and "filter" not in data:
+            raise fmt("Either list of point ids or filter must be provided")
         if "points" in data:
             ids = [parse_id(i) for i in data["points"]]
             missing = next((pid for pid in ids if pid not in c.core.points), None)
@@ -820,7 +878,7 @@ class Simulator:
                 missing = pid if missing is None else missing
                 continue
             vectors = self._point_vectors(c, p.get("vector"), f"points[{n}].vector")
-            self._check_dims(c, vectors)
+            self._stored(c, vectors, named=False)
             staged.append((pid, vectors))
         for pid, vectors in staged:
             old = c.core.points[pid]
@@ -831,6 +889,8 @@ class Simulator:
 
     def _delete_vectors(self, name, data, params, raw):
         c = self._get(name)
+        if data.get("points") == []:
+            raise bad("Empty update request")
         if "points" in data:
             ids = [parse_id(i) for i in data["points"]]
             missing = next((pid for pid in ids if pid not in c.core.points), None)
@@ -863,12 +923,23 @@ class Simulator:
     def _create_index(self, name, data, params, raw):
         c = self._get(name)
         schema = data.get("field_schema")
+        if schema is None:
+            raise bad("Can't auto-detect field type, please specify `field_schema` in the request")
         kind = schema if isinstance(schema, str) else (schema or {}).get("type")
-        shown = dict(schema) if isinstance(schema, dict) else None
-        if shown is not None and kind == "integer":
-            shown.setdefault("is_principal", None)
-        c.payload_schema[data.get("field_name")] = {"data_type": kind, **({"params": shown} if shown else {})}
-        c.next_op()                                    # recorded: creating an index takes two operation ids
+        shown = None
+        if isinstance(schema, dict):
+            known = {"integer": ("lookup", "range", "is_principal", "on_disk"), "float": ("is_principal", "on_disk"),
+                     "datetime": ("is_principal", "on_disk"), "keyword": ("is_tenant", "on_disk"),
+                     "uuid": ("is_tenant", "on_disk"), "geo": ("on_disk",), "bool": ("on_disk",),
+                     "text": ("tokenizer", "min_token_len", "max_token_len", "lowercase", "on_disk",
+                              "phrase_matching", "stopwords", "stemmer", "ascii_folding")}.get(kind, ())
+            shown = {"type": kind, **{k: schema[k] for k in schema if k in known}}
+            if kind in ("integer", "float", "datetime"):
+                shown.setdefault("is_principal", None)
+        entry = {"data_type": kind, **({"params": shown} if shown else {})}
+        if c.payload_schema.get(data.get("field_name")) != entry:
+            c.next_op()                                # recorded: a new or changed index takes two operation ids
+        c.payload_schema[data.get("field_name")] = entry
         return self._op_result(c, params)
 
     # ---- reading points --------------------------------------------------------------------------------------
@@ -1053,10 +1124,10 @@ class Simulator:
         """A query value for a space: a dense row, multi rows or a sparse vector."""
         if sp.kind == "sparse":
             if not isinstance(value, dict):
-                raise wrong(f"Conversion between sparse and regular vectors failed for vector {sp.name}")
+                raise wrong("Conversion between sparse and regular vectors failed")
             return qsearch.Sparse(value.get("indices", []), value.get("values", []))
         if isinstance(value, dict):
-            raise wrong(f"Conversion between sparse and regular vectors failed for vector {sp.name}")
+            raise wrong("Conversion between sparse and regular vectors failed")
         if not isinstance(value, list):
             raise NotSimulated(f"query value {type(value).__name__}")
         rows = value if value and isinstance(value[0], list) else [value]
@@ -1065,7 +1136,7 @@ class Simulator:
                 raise wrong(f"Vector dimension error: expected dim: {sp.size}, got {len(r)}")
         if len(rows) > 1 or (value and isinstance(value[0], list)):
             if sp.kind != "multi":
-                raise wrong(f"Conversion between multi and regular vectors failed for vector {sp.name}")
+                raise wrong("Conversion between multi and regular vectors failed")
             return [sp.prepare_row(r) for r in rows]
         return sp.prepare_row(rows[0])
 
@@ -1090,9 +1161,7 @@ class Simulator:
         p = src.core.points.get(pid)
         if p is None:
             raise not_found(f"No point with id {pid} found")
-        if name not in p.vectors:
-            raise wrong(f"Vector {name or 'default'} not found in point {pid}")
-        return p.vectors[name], (None if lookup else pid)
+        return p.vectors.get(name), (None if lookup else pid)
 
     def _rank(self, c: QCollection, sp: qsearch.Space, query, q: dict, *, exclude=(), candidates=None,
               scorer=None, limit=True) -> list:
@@ -1224,6 +1293,8 @@ class Simulator:
             return [(p, s, None) for p, s in self._rank(c, None, None, q, candidates=candidates or [],
                                                          scorer=scorer, limit=limit)]
         if query is None:
+            if q.get("prefetch"):
+                raise bad("A query is needed to merge the prefetches. Can't have prefetches without defining a query.")
             if candidates is not None:
                 rows = [(r[0], r[1]) for found in lists for r in found]
                 return [(p, s, None) for p, s in rows][:q.get("limit", 10)]
@@ -1256,6 +1327,8 @@ class Simulator:
             return self._recommend(c, sp, query["recommend"], q, lookup, candidates, limit)
         if isinstance(query, dict) and ("discover" in query or "context" in query):
             return self._discover(c, sp, query, q, lookup, candidates, limit)
+        if isinstance(query, dict) and "indices" in query and sp.kind != "sparse":
+            raise wrong("Conversion between sparse and regular vectors failed")
         if isinstance(query, dict) and not ("indices" in query and sp.kind == "sparse"):
             raise NotSimulated(f"query {sorted(query)}")
         vec, leave_out = self._example(c, sp, query, lookup)
@@ -1289,7 +1362,8 @@ class Simulator:
         vecs, ids = [], set()
         for ex in items or []:
             v, pid = self._example(c, sp, ex, lookup)
-            vecs.append(v)
+            if v is not None:                          # a point without this vector does not count
+                vecs.append(v)
             if pid is not None:
                 ids.add(pid)
         return vecs, ids
@@ -1303,6 +1377,8 @@ class Simulator:
             if not pos:
                 raise wrong(("Validation failed: " if self.major >= (1, 19) else "")
                             + "Positive vectors should not be empty with `average` strategy")
+            if sp.kind != "dense":
+                return []                              # recorded: no average of multivectors or sparse vectors
             avg = [sum(col) / len(pos) for col in zip(*pos)]
             if neg:
                 avg_n = [sum(col) / len(neg) for col in zip(*neg)]
@@ -1379,6 +1455,8 @@ class Simulator:
 
     def _recommend_endpoint(self, name, data, params, raw):
         c = self._get(name)
+        if not data.get("positive") and data.get("strategy", "average_vector") == "average_vector":
+            raise bad("At least one positive vector ID required with this strategy")
         q = self._as_recommend(data)
         return [self._hit(c, q, r[0], r[1]) for r in self._run_query(c, q)]
 
@@ -1392,6 +1470,8 @@ class Simulator:
 
     def _discover_endpoint(self, name, data, params, raw):
         c = self._get(name)
+        if data.get("target") is None and not data.get("context"):
+            raise bad("target and/or context_pairs must be specified")
         q = self._as_discover(data)
         return [self._hit(c, q, r[0], r[1]) for r in self._run_query(c, q)]
 

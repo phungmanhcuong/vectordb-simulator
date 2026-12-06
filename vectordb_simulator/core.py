@@ -28,6 +28,18 @@ def f32(x: float) -> float:
     return struct.unpack("f", struct.pack("f", x))[0]
 
 
+def short32(x: float) -> float:
+    """The float32 nearest to x, as the shortest decimal that reads back to it (what Rust prints for an f32)."""
+    v = f32(x)
+    if v != v or v in (float("inf"), float("-inf")) or v == 0.0:
+        return v
+    for p in range(1, 10):
+        s = float(f"{v:.{p}g}")
+        if f32(s) == v:
+            return s
+    return v
+
+
 def dot(a, b) -> float:
     if _sumprod is not None:
         return _sumprod(a, b)
