@@ -1,0 +1,2396 @@
+[
+ {
+  "name": "create_get_list_delete",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/exists"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/exists"
+   }
+  ]
+ },
+ {
+  "name": "create_bad_configs",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 0,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosinus"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {}
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": -1,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}"
+   }
+  ]
+ },
+ {
+  "name": "upsert_retrieve_cosine_normalised",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/3"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      3,
+      1,
+      99
+     ],
+     "with_vector": true,
+     "with_payload": true
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/99"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "search_each_distance",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Euclid"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      0.2,
+      0.8,
+      0.0,
+      0.0
+     ],
+     "limit": 3
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      0.2,
+      0.8,
+      0.0,
+      0.0
+     ],
+     "limit": 3,
+     "with_payload": true,
+     "with_vector": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "search_dot_manhattan",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "limit": 5
+    }
+   }
+  ]
+ },
+ {
+  "name": "search_manhattan",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Manhattan"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "limit": 5,
+     "offset": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "search_cosine_threshold_offset",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      0.2,
+      0.8,
+      0,
+      0
+     ],
+     "limit": 10,
+     "score_threshold": 0.5
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      0.2,
+      0.8,
+      0,
+      0
+     ],
+     "limit": 2,
+     "offset": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "ties_order",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 7,
+       "vector": [
+        1,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": 3,
+       "vector": [
+        1,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": 9,
+       "vector": [
+        1,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": 5,
+       "vector": [
+        1,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": "6b9a6b5c-1f2e-4d3c-8b7a-1234567890ab",
+       "vector": [
+        1,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_api",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      0.2,
+      0.8,
+      0,
+      0
+     ],
+     "limit": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      0.2,
+      0.8,
+      0,
+      0
+     ],
+     "limit": 2,
+     "with_payload": [
+      "city"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": 3,
+     "limit": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "limit": 3
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "nearest": [
+       1,
+       0,
+       0,
+       0
+      ]
+     },
+     "limit": 1,
+     "with_vector": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "filters_match_range",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "limit": 10,
+     "filter": {
+      "must": [
+       {
+        "key": "city",
+        "match": {
+         "value": "Berlin"
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "n",
+        "range": {
+         "gte": 2,
+         "lt": 4
+        }
+       }
+      ]
+     },
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must_not": [
+       {
+        "key": "city",
+        "match": {
+         "value": "Berlin"
+        }
+       }
+      ]
+     },
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "should": [
+       {
+        "key": "tags",
+        "match": {
+         "value": "a"
+        }
+       },
+       {
+        "key": "n",
+        "range": {
+         "gt": 3
+        }
+       }
+      ]
+     },
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "tags",
+        "match": {
+         "any": [
+          "b",
+          "z"
+         ]
+        }
+       }
+      ]
+     },
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "city",
+        "match": {
+         "except": [
+          "Berlin"
+         ]
+        }
+       }
+      ]
+     },
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "is_empty": {
+         "key": "city"
+        }
+       }
+      ]
+     },
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "is_null": {
+         "key": "city"
+        }
+       }
+      ]
+     },
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "has_id": [
+         1,
+         4,
+         77
+        ]
+       }
+      ]
+     },
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "city",
+        "match": {
+         "value": "Berlin"
+        }
+       }
+      ]
+     },
+     "exact": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "scroll_pages",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "offset": 3
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "offset": 5,
+     "with_vector": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "payload_ops",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "x": 1
+     },
+     "points": [
+      1,
+      2
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "only": true
+     },
+     "points": [
+      3
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/delete?wait=true",
+    "body": {
+     "keys": [
+      "city"
+     ],
+     "points": [
+      1
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/clear?wait=true",
+    "body": {
+     "points": [
+      2
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1,
+      2,
+      3
+     ],
+     "with_payload": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "x": 1
+     },
+     "points": [
+      42
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_points",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      1,
+      2,
+      42
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "n",
+        "range": {
+         "gte": 4
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {}
+   }
+  ]
+ },
+ {
+  "name": "bad_vectors",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        2,
+        3
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": []
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": -1,
+       "vector": [
+        1,
+        2,
+        3,
+        4
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": "abc",
+       "vector": [
+        1,
+        2,
+        3,
+        4
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1.5,
+       "vector": [
+        1,
+        2,
+        3,
+        4
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      1,
+      2
+     ],
+     "limit": 1
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {}
+   }
+  ]
+ },
+ {
+  "name": "uuid_ids",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": "6B9A6B5C-1F2E-4D3C-8B7A-1234567890AB",
+       "vector": [
+        1,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": "6b9a6b5c1f2e4d3c8b7a1234567890ac",
+       "vector": [
+        0,
+        1,
+        0,
+        0
+       ]
+      },
+      {
+       "id": 18446744073709551615,
+       "vector": [
+        0,
+        0,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/6b9a6b5c-1f2e-4d3c-8b7a-1234567890ab"
+   }
+  ]
+ },
+ {
+  "name": "batch_upsert_columns",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "batch": {
+      "ids": [
+       1,
+       2
+      ],
+      "vectors": [
+       [
+        1,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ]
+      ],
+      "payloads": [
+       {
+        "a": 1
+       },
+       {
+        "a": 2
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_vector": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "named_vectors",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "img": {
+       "size": 2,
+       "distance": "Dot"
+      },
+      "txt": {
+       "size": 3,
+       "distance": "Euclid"
+      }
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "img": [
+         1,
+         2
+        ],
+        "txt": [
+         1,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": {
+        "img": [
+         2,
+         1
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": {
+      "name": "img",
+      "vector": [
+       1,
+       1
+      ]
+     },
+     "limit": 5
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": {
+      "name": "txt",
+      "vector": [
+       0,
+       0,
+       0
+      ]
+     },
+     "limit": 5
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      1
+     ],
+     "using": "img",
+     "limit": 5
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      1,
+      1
+     ],
+     "limit": 5
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1,
+      2
+     ],
+     "with_vector": [
+      "txt"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "search_batch_and_missing_collection",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/batch",
+    "body": {
+     "searches": [
+      {
+       "vector": [
+        1,
+        0,
+        0,
+        0
+       ],
+       "limit": 1
+      },
+      {
+       "vector": [
+        0,
+        0,
+        1,
+        0
+       ],
+       "limit": 2
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/nosuch-zz/points/search",
+    "body": {
+     "vector": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "limit": 1
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz"
+   }
+  ]
+ },
+ {
+  "name": "collection_info_after_upsert",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Dot"
+     },
+     "on_disk_payload": true
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.9,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 1,
+        "tags": [
+         "a",
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "London",
+        "n": 2,
+        "tags": [
+         "b"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin",
+        "n": 3.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "city": null,
+        "n": 4
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}"
+   }
+  ]
+ },
+ {
+  "name": "zero_vector_cosine",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": 2,
+       "vector": [
+        1,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "limit": 5
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "limit": 5
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/1"
+   }
+  ]
+ },
+ {
+  "name": "float_precision",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.1,
+        0.2,
+        0.3
+       ],
+       "payload": {
+        "f": 0.1,
+        "big": 12345678901234567890,
+        "neg": -0.0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/1"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      0.3,
+      0.2,
+      0.1
+     ],
+     "limit": 1
+    }
+   }
+  ]
+ }
+]
