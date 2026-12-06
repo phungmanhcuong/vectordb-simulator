@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Chroma HTTP API v2 front for 1.3, 1.4 and 1.5, recorded against the real servers: databases, collections with
+  configuration and legacy hnsw: metadata, records with ids, embeddings, documents, metadatas and uris, get and query
+  with where / where_document, array metadata and $contains on 1.5, float32 distances as Chroma computes them, and
+  Chroma's parser and validation errors with their positions.
+
 - Qdrant REST API front for 1.18, 1.19 and 1.20, recorded against the real servers: collections, aliases, points
   (dense, named, sparse with idf, multi, float16/uint8), payload writes and key paths, the whole filter language with
   payload indexes (full text with every tokenizer, stemming and stopwords), search, the query API (recommend, discover,
