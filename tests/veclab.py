@@ -190,7 +190,23 @@ def same_hits(a: list, b: list, limit: int, offset: int, ties: dict | None = Non
     return True
 
 
+def _groups_in_order(resp):
+    """Groups whose best hits have equal scores come back in any order (recorded twice on 1.20): sort them by
+    (best score desc, group id) on both sides."""
+    r = resp.get("result") if isinstance(resp, dict) else None
+    if isinstance(r, dict) and isinstance(r.get("groups"), list):
+        def key(g):
+            hits = g.get("hits") or [{}]
+            s = hits[0].get("score")
+            return (-(s if isinstance(s, (int, float)) else 0), _canon(g.get("id")))
+        return {**resp, "result": {**r, "groups": sorted(r["groups"], key=key)}}
+    return resp
+
+
 def same_response(a, b, body, ties=None) -> bool:
+    if a == b:
+        return True
+    a, b = _groups_in_order(a), _groups_in_order(b)
     if a == b:
         return True
     la, lb = _hit_lists(a), _hit_lists(b)
