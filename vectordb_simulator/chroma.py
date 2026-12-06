@@ -574,7 +574,7 @@ FIELDS = {
             ("include", "seq")),
     "query": (("ids", "strings"), ("query_embeddings", "vectors"),
               ("n_results", "u32"), ("include", "seq")),
-    "delete": (("ids", "strings"), ("where", "map"), ("where_document", "map")),
+    "delete": (("ids", "strings"),),
     "modify": (("new_name", "string"), ("new_metadata", "map"), ("new_configuration", "map")),
 }
 EXPECT = {"string": "a string", "map": "a map", "bool": "a boolean", "u32": "u32", "seq": "a sequence",
