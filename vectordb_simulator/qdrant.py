@@ -862,7 +862,7 @@ class Simulator:
             if data.get("key"):
                 qfilter.set_at(c.core.points[pid].payload, data["key"], data.get("payload") or {})
             else:
-                c.core.set_payload(pid, data.get("payload") or {})
+                qfilter.merge(c.core.points[pid].payload, data.get("payload") or {})
         return self._finish(c, params, ids, missing)
 
     def _overwrite_payload(self, name, data, params, raw):

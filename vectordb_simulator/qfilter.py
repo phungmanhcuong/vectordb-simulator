@@ -255,6 +255,27 @@ def _check_condition(c, path: str, version: tuple = (1, 20)):
 
 
 # ---- running a filter ----------------------------------------------------------------------------------------
+STOPWORDS_EN = frozenset("""i me my myself we our ours ourselves you your yours yourself yourselves he him his himself she
+her hers herself it its itself they them their theirs themselves what which who whom this that these those am is are was
+were be been being have has had having do does did doing a an the and but if or because as until while of at by for with
+about against between into through during before after above below to from up down in out on off over under again
+further then once here there when where why how all any both each few more most other some such no nor not only own same
+so than too very s t can will just don should now d ll m o re ve y ain aren couldn didn doesn hadn hasn haven isn ma
+mightn mustn needn shan shouldn wasn weren won wouldn""".split())
+_CJK = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]+")
+
+
+def _stopwords(params: dict) -> set:
+    sw = params.get("stopwords")
+    out: set = set()
+    langs = [sw] if isinstance(sw, str) else (sw or {}).get("languages", []) if isinstance(sw, dict) else []
+    if any(str(lang).lower() in ("english", "en") for lang in langs):
+        out |= STOPWORDS_EN
+    if isinstance(sw, dict):
+        out |= {str(w).lower() for w in sw.get("custom", [])}
+    return out
+
+
 def _fold(s: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
 
@@ -264,6 +285,9 @@ def _words(text: str, params: dict) -> list:
     if params.get("ascii_folding"):
         t = _fold(t)
     words = t.split() if params.get("tokenizer", "word") == "whitespace" else re.findall(r"\w+", t)
+    stop = _stopwords(params)
+    if stop:
+        words = [w for w in words if w.lower() not in stop]
     st = params.get("stemmer")
     if isinstance(st, dict) and str(st.get("language", "")).lower() in ("english", "en"):
         words = [stem(w) for w in words]
@@ -275,6 +299,12 @@ def tokens(text: str, params: dict | None = None) -> list:
     params = params or {}
     lo, hi = params.get("min_token_len"), params.get("max_token_len")
     words = _words(text, params)
+    if params.get("tokenizer") == "multilingual":      # CJK: every substring of a run (dictionary segmentation
+        extra = []                                     # finds words inside it; this finds them all)
+        for w in words:
+            for run in _CJK.findall(w):
+                extra += [run[i:j] for i in range(len(run)) for j in range(i + 1, min(len(run), i + 8) + 1)]
+        words = words + extra
     if params.get("tokenizer") == "prefix":
         out = []
         for w in words:
@@ -299,6 +329,14 @@ def _consecutive(want: list, have: list) -> bool:
     return n > 0 and any(have[i:i + n] == want for i in range(len(have) - n + 1))
 
 
+def _is_uuid(v) -> bool:
+    try:
+        uuid.UUID(v)
+        return True
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
 def _canon_uuid(v):
     try:
         return str(uuid.UUID(v)) if isinstance(v, str) else v
@@ -308,9 +346,18 @@ def _canon_uuid(v):
 
 def _match(cond: dict, vals: list, text_params, version: tuple = (1, 20), index: dict | None = None) -> bool:
     kind = _match_kind(cond)
-    if (index or {}).get("data_type") == "uuid" and kind in ("value", "any", "except"):
+    itype = (index or {}).get("data_type")
+    if itype == "uuid" and kind in ("value", "any", "except"):
+        if kind == "except":                           # only values the index holds take part
+            vals = [v for v in vals if _canon_uuid(v) != v or _is_uuid(v)]
         vals = [_canon_uuid(v) for v in vals]
         cond = {k: ([_canon_uuid(x) for x in v] if isinstance(v, list) else _canon_uuid(v)) for k, v in cond.items()}
+    if itype == "integer" and kind in ("value", "any", "except"):
+        vals = [int(v) if isinstance(v, float) and v == int(v) else v for v in vals]
+        if kind == "except":
+            vals = [v for v in vals if _is_int(v)]
+    if itype == "keyword" and kind == "except":
+        vals = [v for v in vals if isinstance(v, str)]
     if kind == "value":
         return any(_same(v, cond["value"]) for v in vals)
     if kind == "any":
@@ -322,12 +369,15 @@ def _match(cond: dict, vals: list, text_params, version: tuple = (1, 20), index:
         if kind == "text_any":
             return any(w in v for v in texts for w in cond["text_any"].split())
         return any(cond[kind] in v for v in texts)
-    if kind == "text":
-        want = set(query_tokens(cond["text"], text_params))
-        return any(want <= set(tokens(v, text_params)) for v in texts)
-    if kind == "text_any":
-        want = set(query_tokens(cond["text_any"], text_params))
-        return any(want & set(tokens(v, text_params)) for v in texts)
+    if kind in ("text", "text_any"):
+        want = set(query_tokens(cond[kind], text_params))
+        if text_params is not None:                    # an index holds the tokens of all values of the key together
+            groups = [set().union(*[set(tokens(v, text_params)) for v in texts])] if texts else []
+        else:                                          # without one, each value is matched on its own
+            groups = [set(tokens(v, text_params)) for v in texts]
+        if kind == "text":
+            return bool(want) and any(want <= g for g in groups)
+        return any(want & g for g in groups)
     if text_params is not None and not text_params.get("phrase_matching"):
         return False                                       # an index without phrase_matching finds no phrase
     want = query_tokens(cond["phrase"], text_params)
@@ -412,7 +462,7 @@ def _field(cond: dict, payload: dict, indexes: dict, version: tuple = (1, 20)) -
     if "is_empty" in cond:
         return _is_empty(payload, cond["is_empty"]["key"])
     if "is_null" in cond:
-        return _is_null(payload, cond["is_null"]["key"], version)
+        return _is_null(payload, cond["is_null"]["key"], version, cond["is_null"]["key"] in indexes)
     raise NotImplementedError(f"field condition {sorted(cond)}")
 
 
@@ -420,9 +470,10 @@ def _is_empty(payload, key) -> bool:
     return all(v is None or v == [] for v in raw_values(payload, key))
 
 
-def _is_null(payload, key, version: tuple = (1, 20)) -> bool:
-    """Explicit null; from 1.19 also an array holding a null."""
-    return any(v is None or (version >= (1, 19) and isinstance(v, list) and None in v) for v in raw_values(payload, key))
+def _is_null(payload, key, version: tuple = (1, 20), indexed: bool = False) -> bool:
+    """Explicit null; an array holding a null too from 1.19 (on 1.18 only when the key has an index)."""
+    arrays = version >= (1, 19) or indexed
+    return any(v is None or (arrays and isinstance(v, list) and None in v) for v in raw_values(payload, key))
 
 
 def _condition(cond: dict, indexes: dict, version: tuple = (1, 20)) -> Callable:
@@ -433,7 +484,7 @@ def _condition(cond: dict, indexes: dict, version: tuple = (1, 20)) -> Callable:
         return lambda p: _is_empty(p.payload, key)
     if "is_null" in cond:
         key = cond["is_null"]["key"]
-        return lambda p: _is_null(p.payload, key, version)
+        return lambda p: _is_null(p.payload, key, version, key in indexes)
     if "has_id" in cond:
         from .qdrant import parse_id
         ids = {parse_id(i) for i in cond["has_id"]}
@@ -452,8 +503,9 @@ def _condition(cond: dict, indexes: dict, version: tuple = (1, 20)) -> Callable:
 
         def nested(p):
             items = []
-            for v in raw_values(p.payload, key):
-                items.extend(v if isinstance(v, list) else [v])
+            for v in raw_values(p.payload, key):           # only arrays: a single object is not nested
+                if isinstance(v, list):
+                    items.extend(v)
             return any(inner(_P(p, it)) for it in items if isinstance(it, dict))
         return nested
     if any(k in cond for k in ("must", "should", "must_not", "min_should")):
@@ -497,7 +549,7 @@ def select_payload(payload: dict, spec):
     if spec is None or spec is False:
         return None
     if spec is True:
-        return payload
+        return _deep(payload)                          # a copy: later writes must not change an answer given
     if isinstance(spec, list):
         return _include(payload, spec)
     if isinstance(spec, dict):
@@ -564,15 +616,46 @@ def _include(payload: dict, keys: list) -> dict:
     return out
 
 
+def merge(node: dict, value: dict) -> None:
+    """set_payload merges like a JSON merge patch: a null value removes the key."""
+    for k, v in value.items():
+        if v is None:
+            node.pop(k, None)
+        else:
+            node[k] = _deep(v)
+
+
 def set_at(payload: dict, key: str, value: dict) -> None:
-    """set_payload with a key: the object at the path gets the new keys; anything else on the way becomes an object."""
-    node = payload
-    parts = [arg for kind, arg in _steps(key) if kind == "key"]
-    for part in parts:
-        if not isinstance(node.get(part), dict):
-            node[part] = {}
-        node = node[part]
-    node.update(_deep(value))
+    """set_payload with a key (recorded): objects on the way are created or replace scalars; "a[]" sets into every
+    element (a non-object element becomes an object, a non-array becomes []); "a[n]" sets into that element, nothing
+    happens when it does not exist."""
+    def go(node, steps):
+        kind, arg = steps[0]
+        rest = steps[1:]
+        if kind == "key":
+            if not rest:
+                if not isinstance(node.get(arg), dict):
+                    node[arg] = {}
+                merge(node[arg], value)
+                return
+            if rest[0][0] == "key" and not isinstance(node.get(arg), dict):
+                node[arg] = {}
+            if rest[0][0] != "key" and not isinstance(node.get(arg), list):
+                node[arg] = []
+                return
+            go(node[arg], rest)
+            return
+        idxs = range(len(node)) if kind == "all" else ([arg] if 0 <= arg < len(node) else [])
+        for i in idxs:
+            if not rest:
+                if not isinstance(node[i], dict):
+                    node[i] = {}
+                merge(node[i], value)
+            else:
+                if rest[0][0] == "key" and not isinstance(node[i], dict):
+                    node[i] = {}
+                go(node[i], rest)
+    go(payload, _steps(key))
 
 
 def delete_key(payload, key: str) -> None:
@@ -594,8 +677,5 @@ def _delete(node, steps):
         if isinstance(node, list):
             for e in node:
                 _delete(e, rest)
-    elif isinstance(node, list) and 0 <= arg < len(node):
-        if rest:
-            _delete(node[arg], rest)
-        else:
-            del node[arg]
+    elif isinstance(node, list) and 0 <= arg < len(node) and rest:   # an element itself is never removed
+        _delete(node[arg], rest)
