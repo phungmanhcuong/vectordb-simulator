@@ -1,0 +1,7 @@
+vectordb-simulator
+Copyright 2026 phungmanhcuong
+
+This project is not affiliated with, endorsed by, or sponsored by Qdrant Solutions GmbH, Chroma Inc. or the pgvector
+project. "Qdrant" and "Chroma" are trademarks of their owners.
+
+Scenario files named gemini_*.json and holdout_*.json were written by Google Gemini on request for this project.
