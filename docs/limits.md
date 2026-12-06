@@ -41,3 +41,23 @@ Measured by recording the same scenario files twice on the same server:
   fail on a different point first.
 - **Approximate counts** (`count` with `exact: false`) follow Qdrant's estimation rules over the whole collection;
   real Qdrant sums estimates per segment, so rounding can differ by one on larger collections.
+
+### Held-out file (scored once, engine c429f28 frozen)
+
+`holdout_h1.json` (50 scenarios written by Gemini, never used for fixing before scoring): **41 of 50 agree on 1.18,
+1.19 and 1.20** (steps: status 99.5%, status and body 96.3%). Real 1.20 itself agreed with its own second run on 49 of
+50 (fusion over a tie). The misses as scored:
+
+| Scenario | What differed |
+|---|---|
+| sparse_idf_weighting_and_hybrid_rrf_dbsf | idf weights (3.076 real, 3.9686 simulated): document frequencies counted differently; the fusion step after it is nondeterministic on real Qdrant |
+| filter_uuid_bool_indexes_and_index_deletion | facets on a uuid index count case variants of one UUID as one value |
+| query_discover_and_pure_context_search | context score of a dissimilar point (-0.41056 real, -0.34826 simulated): the context loss is not the (1 + cos) / 2 fit |
+| query_formula_geo_distance_and_datetime_decay | 4th digit of a geo plus datetime formula score (1.0651 real, 1.065 simulated) |
+| query_groups_and_search_groups_with_lookup | a group reached through an array of group keys was missing |
+| query_batch_and_search_batch_heterogeneous_requests | one search of a mixed query batch |
+| error_validation_queries_scroll_and_indexes | recommend with no examples at all is a 422 ("At least one positive or negative vector/id must be provided") |
+| payload_array_element_indexing_and_nested_delete | `with_payload: ["items[0].k"]` returns `"items": []` (no array index in payload selectors) |
+| strict_mode_max_payload_index_count_and_alias_access | strict mode's `max_payload_index_count` |
+
+Fixes for these are made after the score, with their own new scenario file; the numbers above stay as scored.
