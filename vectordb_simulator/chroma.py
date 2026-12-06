@@ -86,15 +86,25 @@ class CCollection:
         self.name, self.database, self.tenant, self.metadata = name, database, tenant, metadata
         self.space, self.hnsw = space, hnsw
         self.records: dict[str, Record] = {}            # insertion order = Chroma's offset order
+        self.key_types: dict = {}                       # metadata key -> value types seen (shown in the schema)
         self.dimension: int | None = None
         self.core: Collection | None = None
 
     def view(self) -> dict:
         h = _hnsw(self.space, self.hnsw)
         full = {**h, **{k: self.hnsw[k] for k in ("num_threads", "batch_size") if k in self.hnsw}}
+        schema = _schema(self.space, full)
+        for key, types in self.key_types.items():      # every metadata key seen gets its inverted indexes
+            entry = {}
+            for typ in ("string", "int", "float", "bool"):
+                if typ in types:
+                    entry[typ] = ({"fts_index": {"enabled": False, "config": {}},
+                                   "string_inverted_index": {"enabled": True, "config": {}}} if typ == "string"
+                                  else {f"{typ}_inverted_index": {"enabled": True, "config": {}}})
+            schema["keys"][key] = entry
         return {"id": self.id, "name": self.name,
                 "configuration_json": {"hnsw": h, "spann": None, "embedding_function": None},
-                "schema": _schema(self.space, full), "metadata": copy.deepcopy(self.metadata),
+                "schema": schema, "metadata": copy.deepcopy(self.metadata),
                 "dimension": self.dimension, "tenant": self.tenant, "database": self.database,
                 "log_position": 0, "version": 0}
 
@@ -108,6 +118,10 @@ class CCollection:
             return s
         if self.space == "cosine":
             a, b = _unit32(a), _unit32(b)
+            s = 0.0
+            for x, y in zip(a, b):                     # fused multiply-add: one rounding per step (best fit)
+                s = f32(s + x * y)
+            return f32(1.0 - s)
         s = 0.0
         for x, y in zip(a, b):
             s = f32(s + f32(x * y))
@@ -426,6 +440,12 @@ class Simulator:
                 c.core = Collection(c.name, {"": Space(c.dimension, "dot", normalize=False)})
 
     def _store(self, c: CCollection, rid, emb, doc, md, uri, old: Record | None = None):
+        for key, val in (md or {}).items():
+            for v in (val if isinstance(val, list) else [val]):
+                typ = "bool" if isinstance(v, bool) else "int" if isinstance(v, int) else "float" \
+                    if isinstance(v, float) else "string" if isinstance(v, str) else None
+                if typ:
+                    c.key_types.setdefault(key, set()).add(typ)
         vec = None
         if emb is not None:
             c.core.upsert([(rid, {"": emb}, None)])

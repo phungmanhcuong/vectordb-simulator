@@ -1,0 +1,6296 @@
+[
+ {
+  "name": "rag_chunks_source_and_keyword_query",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Combined where on source and where_document $contains/$not_contains must filter before n_results truncation so matching lower-ranked chunks appear; same behavior across 1.3-1.5 (1.4/1.5 may include schema in collection create response).",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "rag_docs",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "g0",
+      "g1",
+      "g2",
+      "f0",
+      "f1",
+      "n0"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.9,
+       0.4,
+       0.0
+      ],
+      [
+       0.7,
+       0.7,
+       0.0
+      ],
+      [
+       0.95,
+       0.3,
+       0.0
+      ],
+      [
+       0.2,
+       0.9,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "deprecated timeout settings for legacy client",
+      "configure request timeout to 30 seconds",
+      "retry backoff after connection timeout",
+      "faq on timeout errors in gateway",
+      "billing cycle overview",
+      "meeting notes about timeout"
+     ],
+     "metadatas": [
+      {
+       "source": "guide.pdf",
+       "chunk_index": 0
+      },
+      {
+       "source": "guide.pdf",
+       "chunk_index": 1
+      },
+      {
+       "source": "guide.pdf",
+       "chunk_index": 2
+      },
+      {
+       "source": "faq.md",
+       "chunk_index": 0
+      },
+      {
+       "source": "faq.md",
+       "chunk_index": 1
+      },
+      {
+       "source": "notes.txt",
+       "chunk_index": 0
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "source": "guide.pdf"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 2,
+     "where": {
+      "source": "guide.pdf"
+     },
+     "where_document": {
+      "$contains": "timeout"
+     },
+     "include": [
+      "documents",
+      "metadatas",
+      "distances"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 3,
+     "where": {
+      "source": {
+       "$in": [
+        "guide.pdf",
+        "faq.md"
+       ]
+      }
+     },
+     "where_document": {
+      "$not_contains": "deprecated"
+     },
+     "include": [
+      "documents",
+      "metadatas",
+      "distances"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "rag_chunks_case_sensitivity_and_doc_compound",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "$contains is case-sensitive, compound $and/$or inside where_document intersect/union properly, and n_results larger than filtered matches returns only the matching subset without error; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "auth_chunks",
+     "configuration": {
+      "hnsw": {
+       "space": "l2"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a1",
+      "a2",
+      "a3",
+      "a4",
+      "a5"
+     ],
+     "embeddings": [
+      [
+       0.1,
+       0.0
+      ],
+      [
+       0.2,
+       0.0
+      ],
+      [
+       0.3,
+       0.0
+      ],
+      [
+       0.4,
+       0.0
+      ],
+      [
+       0.5,
+       0.0
+      ]
+     ],
+     "documents": [
+      "OAuth token refresh flow",
+      "oauth legacy token deprecation",
+      "SAML assertion verification",
+      "token rotation without legacy fallback",
+      "plain api key guide"
+     ],
+     "metadatas": [
+      {
+       "source": "auth.md",
+       "page": 1
+      },
+      {
+       "source": "auth.md",
+       "page": 2
+      },
+      {
+       "source": "sso.md",
+       "page": 1
+      },
+      {
+       "source": "auth.md",
+       "page": 3
+      },
+      {
+       "source": "keys.md",
+       "page": 1
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$contains": "OAuth"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$contains": "oauth"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 5,
+     "where": {
+      "source": "auth.md"
+     },
+     "where_document": {
+      "$and": [
+       {
+        "$contains": "token"
+       },
+       {
+        "$not_contains": "legacy"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 5,
+     "where_document": {
+      "$or": [
+       {
+        "$contains": "OAuth"
+       },
+       {
+        "$contains": "SAML"
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rag_chunks_mixed_null_documents_not_contains",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Records stored without documents (null) must match Chroma's exact $not_contains exclusion/inclusion semantics rather than naive empty-string coercion; same intended contract across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "mixed_docs",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "d1",
+      "d2",
+      "d3"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.8,
+       0.6
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "invoice draft pending",
+      "invoice approved final",
+      "receipt archived"
+     ],
+     "metadatas": [
+      {
+       "source": "billing.pdf"
+      },
+      {
+       "source": "billing.pdf"
+      },
+      {
+       "source": "receipts.pdf"
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "stub1",
+      "stub2"
+     ],
+     "embeddings": [
+      [
+       0.9,
+       0.2
+      ],
+      [
+       0.5,
+       0.8
+      ]
+     ],
+     "metadatas": [
+      {
+       "source": "billing.pdf"
+      },
+      {
+       "source": "receipts.pdf"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "documents",
+      "metadatas"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$contains": "invoice"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$not_contains": "draft"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 5,
+     "where": {
+      "source": "billing.pdf"
+     },
+     "where_document": {
+      "$not_contains": "draft"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rag_multi_query_batch_with_source_filter",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Multi-vector query batching with source and keyword filters preserves outer list length matching query_embeddings count even when zero chunks match; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "spec_chunks",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "s1",
+      "s2",
+      "s3",
+      "s4",
+      "s5"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.9,
+       0.1,
+       0.0
+      ],
+      [
+       0.1,
+       0.9,
+       0.0
+      ],
+      [
+       0.0,
+       0.1,
+       0.9
+      ]
+     ],
+     "documents": [
+      "v1 retry policy",
+      "v1 rate limit",
+      "v2 retry with jitter",
+      "v2 retry circuit breaker",
+      "v2 schema migration"
+     ],
+     "metadatas": [
+      {
+       "source": "spec_v1.md"
+      },
+      {
+       "source": "spec_v1.md"
+      },
+      {
+       "source": "spec_v2.md"
+      },
+      {
+       "source": "spec_v2.md"
+      },
+      {
+       "source": "spec_v2.md"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "n_results": 3,
+     "where": {
+      "source": "spec_v2.md"
+     },
+     "where_document": {
+      "$contains": "retry"
+     },
+     "include": [
+      "documents",
+      "metadatas",
+      "distances",
+      "embeddings"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 2,
+     "where": {
+      "source": "spec_v1.md"
+     },
+     "where_document": {
+      "$contains": "jitter"
+     },
+     "include": [
+      "documents",
+      "metadatas",
+      "distances"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "reindex_doc_delete_by_source_and_readd",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Deleting a document's chunks via where and re-adding updated chunks with reused IDs must purge old HNSW vectors and update counts cleanly; same across 1.3-1.5 (delete response body is empty object).",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "kb_reindex",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "manual#0",
+      "manual#1",
+      "manual#2",
+      "policy#0",
+      "policy#1"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8,
+       0.6,
+       0.0
+      ],
+      [
+       0.6,
+       0.8,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "manual v1 intro",
+      "manual v1 setup",
+      "manual v1 appendix",
+      "policy security",
+      "policy privacy"
+     ],
+     "metadatas": [
+      {
+       "source": "manual.pdf",
+       "ver": 1
+      },
+      {
+       "source": "manual.pdf",
+       "ver": 1
+      },
+      {
+       "source": "manual.pdf",
+       "ver": 1
+      },
+      {
+       "source": "policy.pdf",
+       "ver": 1
+      },
+      {
+       "source": "policy.pdf",
+       "ver": 1
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "source": "manual.pdf"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "source": "manual.pdf"
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "manual#0",
+      "manual#1"
+     ],
+     "embeddings": [
+      [
+       0.9,
+       0.2,
+       0.3
+      ],
+      [
+       0.1,
+       0.2,
+       0.9
+      ]
+     ],
+     "documents": [
+      "manual v2 quickstart",
+      "manual v2 troubleshooting"
+     ],
+     "metadatas": [
+      {
+       "source": "manual.pdf",
+       "ver": 2
+      },
+      {
+       "source": "manual.pdf",
+       "ver": 2
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "source": "manual.pdf"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 3
+    }
+   }
+  ]
+ },
+ {
+  "name": "reindex_delete_by_compound_where_and_doc_filter",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "POST /delete combining where and where_document must delete only the intersection of both filters, leaving other drafts and non-draft handbook chunks intact; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "handbook_idx",
+     "configuration": {
+      "hnsw": {
+       "space": "l2"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "r1",
+      "r2"
+     ],
+     "embeddings": [
+      [
+       0.0,
+       0.0
+      ],
+      [
+       1.0,
+       0.0
+      ],
+      [
+       2.0,
+       0.0
+      ],
+      [
+       0.5,
+       0.0
+      ],
+      [
+       1.5,
+       0.0
+      ]
+     ],
+     "documents": [
+      "DRAFT onboarding checklist",
+      "published onboarding checklist",
+      "DRAFT benefits overview",
+      "DRAFT runbook alert",
+      "published runbook alert"
+     ],
+     "metadatas": [
+      {
+       "source": "handbook.md",
+       "rev": 1
+      },
+      {
+       "source": "handbook.md",
+       "rev": 1
+      },
+      {
+       "source": "handbook.md",
+       "rev": 1
+      },
+      {
+       "source": "runbook.md",
+       "rev": 1
+      },
+      {
+       "source": "runbook.md",
+       "rev": 1
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "source": "handbook.md"
+     },
+     "where_document": {
+      "$contains": "DRAFT"
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "h1_final"
+     ],
+     "embeddings": [
+      [
+       0.1,
+       0.0
+      ]
+     ],
+     "documents": [
+      "published benefits overview"
+     ],
+     "metadatas": [
+      {
+       "source": "handbook.md",
+       "rev": 2
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 3,
+     "where": {
+      "source": "handbook.md"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "reindex_full_wipe_preserves_dimension_lock",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Deleting every chunk via where does not reset collection dimension to null so adding a 4-dim vector still errors while 3-dim re-indexing succeeds; error format may vary slightly across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "dim_lock_col",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "r1",
+      "r2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "old chunk 1",
+      "old chunk 2"
+     ],
+     "metadatas": [
+      {
+       "source": "report.pdf"
+      },
+      {
+       "source": "report.pdf"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/dim_lock_col"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "source": "report.pdf"
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/dim_lock_col"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "bad1"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "wrong dim"
+     ],
+     "metadatas": [
+      {
+       "source": "report.pdf"
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "r1_new"
+     ],
+     "embeddings": [
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "reindexed chunk"
+     ],
+     "metadatas": [
+      {
+       "source": "report.pdf"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "n_results": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "reindex_delete_nonmatching_where_noop",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Deleting by a where predicate that matches zero chunks succeeds as a no-op without changing counts or records before the real re-index runs; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "noop_reindex",
+     "configuration": {
+      "hnsw": {
+       "space": "l2"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a1",
+      "a2",
+      "a3"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       2.0,
+       0.0
+      ],
+      [
+       3.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "alpha one",
+      "alpha two",
+      "alpha three"
+     ],
+     "metadatas": [
+      {
+       "source": "alpha.md"
+      },
+      {
+       "source": "alpha.md"
+      },
+      {
+       "source": "alpha.md"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "source": "nonexistent.md"
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "source": "alpha.md"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a_merged"
+     ],
+     "embeddings": [
+      [
+       0.5,
+       0.0
+      ]
+     ],
+     "documents": [
+      "alpha consolidated"
+     ],
+     "metadatas": [
+      {
+       "source": "alpha.md"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   }
+  ]
+ },
+ {
+  "name": "upsert_dedup_mixed_new_and_existing_chunks",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Upserting overlapping and new IDs deduplicates counts and replaces existing metadata completely (dropping omitted keys like tag) while updating vectors; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "dedup_store",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "c1",
+      "c2",
+      "c3"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "chunk 1 v1",
+      "chunk 2 v1",
+      "chunk 3 v1"
+     ],
+     "metadatas": [
+      {
+       "source": "doc.md",
+       "rev": 1,
+       "tag": "initial"
+      },
+      {
+       "source": "doc.md",
+       "rev": 1,
+       "tag": "initial"
+      },
+      {
+       "source": "doc.md",
+       "rev": 1,
+       "tag": "initial"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/upsert",
+    "body": {
+     "ids": [
+      "c2",
+      "c3",
+      "c4"
+     ],
+     "embeddings": [
+      [
+       0.9,
+       0.4,
+       0.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.7
+      ],
+      [
+       0.2,
+       0.0,
+       0.9
+      ]
+     ],
+     "documents": [
+      "chunk 2 v2",
+      "chunk 3 v2",
+      "chunk 4 v2"
+     ],
+     "metadatas": [
+      {
+       "source": "doc.md",
+       "rev": 2
+      },
+      {
+       "source": "doc.md",
+       "rev": 2
+      },
+      {
+       "source": "doc.md",
+       "rev": 2
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "c1",
+      "c2",
+      "c3",
+      "c4"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "upsert_vs_update_metadata_semantics",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Contrasts /update (merges metadata keys, omits embeddings, ignores missing IDs) directly against /upsert (replaces full metadata dict); same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "merge_vs_replace",
+     "configuration": {
+      "hnsw": {
+       "space": "l2"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "item1",
+      "item2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "doc one",
+      "doc two"
+     ],
+     "metadatas": [
+      {
+       "owner": "alice",
+       "tier": "gold",
+       "rev": 1
+      },
+      {
+       "owner": "alice",
+       "tier": "gold",
+       "rev": 1
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "item1"
+     ],
+     "metadatas": [
+      {
+       "rev": 2
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/upsert",
+    "body": {
+     "ids": [
+      "item2"
+     ],
+     "embeddings": [
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "doc two"
+     ],
+     "metadatas": [
+      {
+       "rev": 2
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "missing_id"
+     ],
+     "metadatas": [
+      {
+       "rev": 9
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "item1",
+      "item2"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "upsert_into_empty_collection_and_repeat_idempotent",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Ingesting first via /upsert initializes collection dimension and replaying the identical upsert batch is strictly idempotent with stable count and query distances; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "idempotent_upsert",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/upsert",
+    "body": {
+     "ids": [
+      "u1",
+      "u2",
+      "u3"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "alpha",
+      "beta",
+      "gamma"
+     ],
+     "metadatas": [
+      {
+       "seq": 1
+      },
+      {
+       "seq": 2
+      },
+      {
+       "seq": 3
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/idempotent_upsert"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/upsert",
+    "body": {
+     "ids": [
+      "u1",
+      "u2",
+      "u3"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "alpha",
+      "beta",
+      "gamma"
+     ],
+     "metadatas": [
+      {
+       "seq": 1
+      },
+      {
+       "seq": 2
+      },
+      {
+       "seq": 3
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 3
+    }
+   }
+  ]
+ },
+ {
+  "name": "upsert_overwrite_document_and_distance_rerank",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Swapping vectors of existing IDs via upsert in an inner-product (ip) space must replace old index entries so rankings invert cleanly with no ghost matches; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "rerank_ip",
+     "configuration": {
+      "hnsw": {
+       "space": "ip"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "d1",
+      "d2",
+      "d3"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "initially top",
+      "middle",
+      "initially bottom"
+     ],
+     "metadatas": [
+      {
+       "rank": "first"
+      },
+      {
+       "rank": "mid"
+      },
+      {
+       "rank": "last"
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 3
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/upsert",
+    "body": {
+     "ids": [
+      "d1",
+      "d3"
+     ],
+     "embeddings": [
+      [
+       0.0,
+       0.0,
+       1.0
+      ],
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "moved to bottom",
+      "promoted to top"
+     ],
+     "metadatas": [
+      {
+       "rank": "demoted"
+      },
+      {
+       "rank": "promoted"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 3
+    }
+   }
+  ]
+ },
+ {
+  "name": "multi_collection_different_dimensions_isolation",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Three collections in one database with 2, 4, and 8 dimensions and different spaces isolate identical record IDs independently; 1.4/1.5 collection GETs may include schema alongside configuration_json.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "embed_2d",
+     "configuration": {
+      "hnsw": {
+       "space": "l2"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "embed_4d",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "embed_8d",
+     "configuration": {
+      "hnsw": {
+       "space": "ip"
+      }
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "doc_1",
+      "doc_2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       2.0
+      ]
+     ],
+     "documents": [
+      "2d one",
+      "2d two"
+     ],
+     "metadatas": [
+      {
+       "dim": 2
+      },
+      {
+       "dim": 2
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${2.id}/add",
+    "body": {
+     "ids": [
+      "doc_1",
+      "doc_2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "4d one",
+      "4d two"
+     ],
+     "metadatas": [
+      {
+       "dim": 4
+      },
+      {
+       "dim": 4
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${3.id}/add",
+    "body": {
+     "ids": [
+      "doc_1",
+      "doc_2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "8d one",
+      "8d two"
+     ],
+     "metadatas": [
+      {
+       "dim": 8
+      },
+      {
+       "dim": 8
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/embed_2d"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/embed_4d"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/embed_8d"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${2.id}/count"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${3.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${2.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${3.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "n_results": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "multi_collection_cross_dimension_mismatch_error",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Adding a 6-dim vector to a 2-dim collection or querying a 6-dim collection with a 2-dim vector errors without mutating either collection; exact error message/status consistent across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "small_vec",
+     "configuration": {
+      "hnsw": {
+       "space": "l2"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "wide_vec",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "s1",
+      "s2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "small 1",
+      "small 2"
+     ],
+     "metadatas": [
+      {
+       "k": 1
+      },
+      {
+       "k": 2
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${2.id}/add",
+    "body": {
+     "ids": [
+      "w1",
+      "w2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "wide 1",
+      "wide 2"
+     ],
+     "metadatas": [
+      {
+       "k": 1
+      },
+      {
+       "k": 2
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "s_bad"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "wrong size"
+     ],
+     "metadatas": [
+      {
+       "k": 3
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${2.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 2
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${2.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${2.id}/get",
+    "body": {}
+   }
+  ]
+ },
+ {
+  "name": "multi_collection_delete_one_keeps_siblings",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Deleting one collection removes its dimension lock so recreating the same name accepts a new 4-dim size while sibling collections keep their data and counts; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_a",
+     "configuration": {
+      "hnsw": {
+       "space": "l2"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_b",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_c",
+     "configuration": {
+      "hnsw": {
+       "space": "ip"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a1",
+      "a2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "a one",
+      "a two"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${2.id}/add",
+    "body": {
+     "ids": [
+      "b1",
+      "b2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "b one",
+      "b two"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${3.id}/add",
+    "body": {
+     "ids": [
+      "c1",
+      "c2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "c one",
+      "c two"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count"
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_b"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_b"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${3.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_b",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${13.id}/add",
+    "body": {
+     "ids": [
+      "b_new"
+     ],
+     "embeddings": [
+      [
+       0.5,
+       0.5,
+       0.5,
+       0.5
+      ]
+     ],
+     "documents": [
+      "recreated 4d"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_b"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count"
+   }
+  ]
+ },
+ {
+  "name": "multi_collection_get_or_create_and_empty_page",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "get_or_create:true returns the existing collection ID and original metadata without overwriting it, and GET /collections with offset past count returns []; same across 1.3-1.5 (schema field in 1.4/1.5).",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_1_alpha",
+     "metadata": {
+      "dim_hint": 2,
+      "owner": "nlp"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_2_beta",
+     "metadata": {
+      "dim_hint": 3,
+      "owner": "search"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_3_gamma",
+     "metadata": {
+      "dim_hint": 4,
+      "owner": "vision"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_2_beta",
+     "get_or_create": true,
+     "metadata": {
+      "dim_hint": 99,
+      "owner": "should_not_apply"
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections?limit=2&offset=5"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${4.id}/add",
+    "body": {
+     "ids": [
+      "x1",
+      "x2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "one",
+      "two"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${2.id}/count"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_2_beta"
+   }
+  ]
+ },
+ {
+  "name": "rename_collection_id_persists_old_name_404",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Renaming via PUT invalidates GET by the old name (404) while the original collection UUID keeps working for count, get, add, and query; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "staging_docs",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "s1",
+      "s2",
+      "s3"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.6,
+       0.8
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "first",
+      "second",
+      "third"
+     ],
+     "metadatas": [
+      {
+       "env": "stage"
+      },
+      {
+       "env": "stage"
+      },
+      {
+       "env": "stage"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "PUT",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}",
+    "body": {
+     "new_name": "prod_docs"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/staging_docs"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/prod_docs"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "s4"
+     ],
+     "embeddings": [
+      [
+       0.9,
+       0.4
+      ]
+     ],
+     "documents": [
+      "fourth after rename"
+     ],
+     "metadatas": [
+      {
+       "env": "prod"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "rename_collection_reuse_old_name_for_new_collection",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Blue/green rotation by renaming active_index to archive_index frees the old name for a fresh collection with a new UUID and different embedding dimension; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "active_index",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "r1",
+      "r2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "old r1",
+      "old r2"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "PUT",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}",
+    "body": {
+     "new_name": "archive_index"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "active_index",
+     "configuration": {
+      "hnsw": {
+       "space": "l2"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${5.id}/add",
+    "body": {
+     "ids": [
+      "r1"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       2.0,
+       3.0
+      ]
+     ],
+     "documents": [
+      "new 3d r1"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/archive_index"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/active_index"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${5.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${5.id}/get",
+    "body": {}
+   }
+  ]
+ },
+ {
+  "name": "rename_collection_conflict_and_delete_by_new_name",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Renaming onto an existing collection name returns 409 Conflict without mutating either collection, and DELETE after a valid rename must target the new name (old name returns 404); same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_one"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_two"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "o1"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "in one"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${2.id}/add",
+    "body": {
+     "ids": [
+      "t1"
+     ],
+     "embeddings": [
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "in two"
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}",
+    "body": {
+     "new_name": "col_two"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_one"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_two"
+   },
+   {
+    "method": "PUT",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}",
+    "body": {
+     "new_name": "col_one_renamed"
+    }
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_one"
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_one_renamed"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${2.id}/count"
+   }
+  ]
+ },
+ {
+  "name": "rename_collection_and_replace_metadata_together",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Single PUT setting both new_name and new_metadata replaces the entire collection metadata dict (dropping omitted owner key) while records remain queryable via original ID; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "kb_v1",
+     "metadata": {
+      "stage": "draft",
+      "owner": "team_a"
+     },
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "k1",
+      "k2"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "entry 1",
+      "entry 2"
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}",
+    "body": {
+     "new_name": "kb_v2",
+     "new_metadata": {
+      "stage": "live",
+      "version": 2
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/kb_v2"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "soft_delete_flag_toggle_and_active_queries",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Soft-deleting and restoring records via /update preserves total /count and sibling metadata keys while toggling visibility under boolean where filters; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "soft_del_wiki",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "w1",
+      "w2",
+      "w3",
+      "w4"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.9,
+       0.4
+      ],
+      [
+       0.4,
+       0.9
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "page 1",
+      "page 2",
+      "page 3",
+      "page 4"
+     ],
+     "metadatas": [
+      {
+       "source": "wiki",
+       "deleted": false
+      },
+      {
+       "source": "wiki",
+       "deleted": false
+      },
+      {
+       "source": "wiki",
+       "deleted": false
+      },
+      {
+       "source": "wiki",
+       "deleted": false
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "w1",
+      "w2"
+     ],
+     "metadatas": [
+      {
+       "deleted": true
+      },
+      {
+       "deleted": true
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "deleted": false
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "deleted": true
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 3,
+     "where": {
+      "deleted": false
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "w2"
+     ],
+     "metadatas": [
+      {
+       "deleted": false
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "deleted": false
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 2,
+     "where": {
+      "deleted": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "soft_delete_missing_flag_with_ne_true",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Distinguishes explicit deleted:false from $ne:true when older records lack the deleted metadata key entirely; traps emulators assuming missing keys match or fail $ne differently from Chroma 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "soft_del_legacy",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.8,
+       0.6
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "legacy no flag",
+      "soft deleted doc",
+      "explicitly active"
+     ],
+     "metadatas": [
+      {
+       "source": "old"
+      },
+      {
+       "source": "mid"
+      },
+      {
+       "source": "new"
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "b",
+      "c"
+     ],
+     "metadatas": [
+      {
+       "deleted": true
+      },
+      {
+       "deleted": false
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "deleted": false
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "deleted": {
+       "$ne": true
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 3,
+     "where": {
+      "deleted": {
+       "$ne": true
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "soft_delete_then_hard_purge_compaction",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Two-phase soft-delete followed by hard purge via POST /delete where deleted:true keeps count at 5 during soft delete and drops it to 3 after purge while removing vectors from unfiltered queries; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "purge_flow",
+     "configuration": {
+      "hnsw": {
+       "space": "l2"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.1,
+       0.0
+      ],
+      [
+       2.0,
+       0.0
+      ],
+      [
+       0.2,
+       0.0
+      ],
+      [
+       3.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "keep 1",
+      "trash 2",
+      "keep 3",
+      "trash 4",
+      "keep 5"
+     ],
+     "metadatas": [
+      {
+       "deleted": false,
+       "batch": 1
+      },
+      {
+       "deleted": false,
+       "batch": 1
+      },
+      {
+       "deleted": false,
+       "batch": 1
+      },
+      {
+       "deleted": false,
+       "batch": 1
+      },
+      {
+       "deleted": false,
+       "batch": 1
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "r2",
+      "r4"
+     ],
+     "metadatas": [
+      {
+       "deleted": true
+      },
+      {
+       "deleted": true
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "deleted": false
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "deleted": true
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "deleted": true
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "soft_delete_combined_with_source_and_keyword",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Soft-deleting the nearest matching chunk promotes the next-closest active chunk under $and metadata plus where_document without altering total count; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "support_kb",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "c1",
+      "c2",
+      "c3",
+      "c4",
+      "c5"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.9,
+       0.4
+      ],
+      [
+       0.7,
+       0.7
+      ],
+      [
+       0.95,
+       0.2
+      ],
+      [
+       0.2,
+       0.9
+      ]
+     ],
+     "documents": [
+      "refund policy old",
+      "refund within 30 days",
+      "shipping terms only",
+      "refund in other source",
+      "refund exception process"
+     ],
+     "metadatas": [
+      {
+       "source": "src1",
+       "deleted": false
+      },
+      {
+       "source": "src1",
+       "deleted": false
+      },
+      {
+       "source": "src1",
+       "deleted": false
+      },
+      {
+       "source": "src2",
+       "deleted": false
+      },
+      {
+       "source": "src1",
+       "deleted": false
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 2,
+     "where": {
+      "$and": [
+       {
+        "source": "src1"
+       },
+       {
+        "deleted": false
+       }
+      ]
+     },
+     "where_document": {
+      "$contains": "refund"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "c1"
+     ],
+     "metadatas": [
+      {
+       "deleted": true
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$and": [
+       {
+        "source": "src1"
+       },
+       {
+        "deleted": false
+       }
+      ]
+     },
+     "where_document": {
+      "$contains": "refund"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 2,
+     "where": {
+      "$and": [
+       {
+        "source": "src1"
+       },
+       {
+        "deleted": false
+       }
+      ]
+     },
+     "where_document": {
+      "$contains": "refund"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "paging_get_insertion_order_full_scan",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Paging /get with limit and offset follows insertion order rather than alphabetical ID order across multiple /add batches, and offset past total returns empty lists; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "page_insert_order"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "z_first",
+      "a_second",
+      "m_third",
+      "b_fourth"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       2.0,
+       0.0
+      ],
+      [
+       3.0,
+       0.0
+      ],
+      [
+       4.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "1",
+      "2",
+      "3",
+      "4"
+     ],
+     "metadatas": [
+      {
+       "pos": 1
+      },
+      {
+       "pos": 2
+      },
+      {
+       "pos": 3
+      },
+      {
+       "pos": 4
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "y_fifth",
+      "c_sixth",
+      "d_seventh"
+     ],
+     "embeddings": [
+      [
+       5.0,
+       0.0
+      ],
+      [
+       6.0,
+       0.0
+      ],
+      [
+       7.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "5",
+      "6",
+      "7"
+     ],
+     "metadatas": [
+      {
+       "pos": 5
+      },
+      {
+       "pos": 6
+      },
+      {
+       "pos": 7
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 3,
+     "offset": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 3,
+     "offset": 3
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 3,
+     "offset": 6
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 3,
+     "offset": 9
+    }
+   }
+  ]
+ },
+ {
+  "name": "paging_get_after_middle_deletes_and_appends",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Deleting middle records compacts paging offsets without leaving gaps and newly added records append strictly after older survivors rather than reusing deleted slots; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "page_del_append"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "k1",
+      "k2",
+      "k3",
+      "k4",
+      "k5",
+      "k6"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       2.0,
+       0.0
+      ],
+      [
+       3.0,
+       0.0
+      ],
+      [
+       4.0,
+       0.0
+      ],
+      [
+       5.0,
+       0.0
+      ],
+      [
+       6.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "d1",
+      "d2",
+      "d3",
+      "d4",
+      "d5",
+      "d6"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "ids": [
+      "k2",
+      "k5"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "k7",
+      "k8"
+     ],
+     "embeddings": [
+      [
+       7.0,
+       0.0
+      ],
+      [
+       8.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "d7",
+      "d8"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 2,
+     "offset": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 2,
+     "offset": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 2,
+     "offset": 4
+    }
+   }
+  ]
+ },
+ {
+  "name": "paging_get_preserves_order_after_upsert_and_update",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "In-place /update and /upsert of existing IDs keep their original insertion-order slots while newly upserted IDs append at the tail; traps delete-then-reappend emulators; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "page_upsert_order"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "m1",
+      "m2",
+      "m3",
+      "m4",
+      "m5"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       2.0,
+       0.0
+      ],
+      [
+       3.0,
+       0.0
+      ],
+      [
+       4.0,
+       0.0
+      ],
+      [
+       5.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "orig 1",
+      "orig 2",
+      "orig 3",
+      "orig 4",
+      "orig 5"
+     ],
+     "metadatas": [
+      {
+       "v": 1
+      },
+      {
+       "v": 1
+      },
+      {
+       "v": 1
+      },
+      {
+       "v": 1
+      },
+      {
+       "v": 1
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "m2"
+     ],
+     "documents": [
+      "updated 2"
+     ],
+     "metadatas": [
+      {
+       "v": 2
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/upsert",
+    "body": {
+     "ids": [
+      "m1",
+      "m6"
+     ],
+     "embeddings": [
+      [
+       1.5,
+       0.0
+      ],
+      [
+       6.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "upserted 1",
+      "new 6"
+     ],
+     "metadatas": [
+      {
+       "v": 2
+      },
+      {
+       "v": 1
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 2,
+     "offset": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 2,
+     "offset": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 2,
+     "offset": 4
+    }
+   }
+  ]
+ },
+ {
+  "name": "paging_get_with_where_filter_and_offset",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "limit and offset apply after where filtering in insertion order, and offset without limit returns all remaining matching rows; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "page_filtered"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "e1",
+      "o1",
+      "e2",
+      "o2",
+      "e3",
+      "o3",
+      "e4",
+      "o4"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       1.1,
+       0.0
+      ],
+      [
+       2.0,
+       0.0
+      ],
+      [
+       2.1,
+       0.0
+      ],
+      [
+       3.0,
+       0.0
+      ],
+      [
+       3.1,
+       0.0
+      ],
+      [
+       4.0,
+       0.0
+      ],
+      [
+       4.1,
+       0.0
+      ]
+     ],
+     "documents": [
+      "eng 1",
+      "ops 1",
+      "eng 2",
+      "ops 2",
+      "eng 3",
+      "ops 3",
+      "eng 4",
+      "ops 4"
+     ],
+     "metadatas": [
+      {
+       "cat": "eng"
+      },
+      {
+       "cat": "ops"
+      },
+      {
+       "cat": "eng"
+      },
+      {
+       "cat": "ops"
+      },
+      {
+       "cat": "eng"
+      },
+      {
+       "cat": "ops"
+      },
+      {
+       "cat": "eng"
+      },
+      {
+       "cat": "ops"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "cat": "eng"
+     },
+     "limit": 2,
+     "offset": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "cat": "eng"
+     },
+     "limit": 2,
+     "offset": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "cat": "eng"
+     },
+     "limit": 2,
+     "offset": 4
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "cat": "ops"
+     },
+     "offset": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "multi_tenant_user_in_filter_shared_docs",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Per-user ACL filtering via $in on [user_id, public] isolates tenant records across query and get, $nin excludes specified users, and unmatched $in returns empty results; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "user_acl_docs",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "d1",
+      "d2",
+      "d3",
+      "d4",
+      "d5",
+      "d6"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.95,
+       0.3
+      ],
+      [
+       0.8,
+       0.6
+      ],
+      [
+       0.6,
+       0.8
+      ],
+      [
+       0.3,
+       0.95
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "alice secret",
+      "bob secret",
+      "carol secret",
+      "public guide",
+      "alice note",
+      "public faq"
+     ],
+     "metadatas": [
+      {
+       "user_id": "u_alice"
+      },
+      {
+       "user_id": "u_bob"
+      },
+      {
+       "user_id": "u_carol"
+      },
+      {
+       "user_id": "public"
+      },
+      {
+       "user_id": "u_alice"
+      },
+      {
+       "user_id": "public"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 5,
+     "where": {
+      "user_id": {
+       "$in": [
+        "u_alice",
+        "public"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 5,
+     "where": {
+      "user_id": {
+       "$in": [
+        "u_bob",
+        "public"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "user_id": {
+       "$nin": [
+        "u_carol"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "user_id": {
+       "$in": [
+        "u_nobody"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "per_user_in_filter_numeric_user_ids_and_delete",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Integer user_id lists work with $in across query, get, and bulk offboarding /delete so removed users vanish from both count and subsequent queries; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "numeric_users",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "n1",
+      "n2",
+      "n3",
+      "n4",
+      "n5",
+      "n6"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.9,
+       0.4
+      ],
+      [
+       0.8,
+       0.6
+      ],
+      [
+       0.5,
+       0.85
+      ],
+      [
+       0.3,
+       0.95
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "u101 a",
+      "u102 a",
+      "u103 a",
+      "u104 a",
+      "u101 b",
+      "u102 b"
+     ],
+     "metadatas": [
+      {
+       "user_id": 101
+      },
+      {
+       "user_id": 102
+      },
+      {
+       "user_id": 103
+      },
+      {
+       "user_id": 104
+      },
+      {
+       "user_id": 101
+      },
+      {
+       "user_id": 102
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 4,
+     "where": {
+      "user_id": {
+       "$in": [
+        101,
+        103
+       ]
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "user_id": {
+       "$in": [
+        102,
+        104
+       ]
+      }
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 6,
+     "where": {
+      "user_id": {
+       "$in": [
+        101,
+        102,
+        103,
+        104
+       ]
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "per_user_in_with_workspace_and_keyword",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Nested $in inside $and/$or combined with where_document and single-element $in filters intersect and union cleanly without syntax or evaluation bugs; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "workspace_acl",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "c1",
+      "c2",
+      "c3",
+      "c4",
+      "c5",
+      "c6"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.9,
+       0.4
+      ],
+      [
+       0.7,
+       0.7
+      ],
+      [
+       0.5,
+       0.85
+      ],
+      [
+       0.2,
+       0.98
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "q1 budget plan",
+      "q2 budget review",
+      "hiring memo",
+      "q3 budget forecast",
+      "design spec",
+      "q4 budget summary"
+     ],
+     "metadatas": [
+      {
+       "user_id": "u1",
+       "ws": "ws_a"
+      },
+      {
+       "user_id": "u2",
+       "ws": "ws_a"
+      },
+      {
+       "user_id": "u1",
+       "ws": "ws_a"
+      },
+      {
+       "user_id": "u3",
+       "ws": "ws_a"
+      },
+      {
+       "user_id": "u2",
+       "ws": "ws_b"
+      },
+      {
+       "user_id": "u3",
+       "ws": "ws_b"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 4,
+     "where": {
+      "$and": [
+       {
+        "user_id": {
+         "$in": [
+          "u1",
+          "u2"
+         ]
+        }
+       },
+       {
+        "ws": "ws_a"
+       }
+      ]
+     },
+     "where_document": {
+      "$contains": "budget"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "user_id": {
+       "$in": [
+        "u3"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$or": [
+       {
+        "user_id": {
+         "$in": [
+          "u1"
+         ]
+        }
+       },
+       {
+        "ws": "ws_b"
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "per_user_in_duplicate_values_and_role_update",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Duplicate user IDs inside $in must never produce duplicate hits, and promoting a user's role via /update preserves user_id for subsequent compound $in queries; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "user_roles",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "p1",
+      "p2",
+      "p3",
+      "p4"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.8,
+       0.6
+      ],
+      [
+       0.4,
+       0.9
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "u1 profile",
+      "u2 profile",
+      "u3 profile",
+      "u4 profile"
+     ],
+     "metadatas": [
+      {
+       "user_id": "u1",
+       "role": "member"
+      },
+      {
+       "user_id": "u2",
+       "role": "member"
+      },
+      {
+       "user_id": "u3",
+       "role": "member"
+      },
+      {
+       "user_id": "u4",
+       "role": "member"
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 4,
+     "where": {
+      "user_id": {
+       "$in": [
+        "u1",
+        "u1",
+        "u2"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "p2"
+     ],
+     "metadatas": [
+      {
+       "role": "admin"
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$and": [
+       {
+        "user_id": {
+         "$in": [
+          "u1",
+          "u2",
+          "u3"
+         ]
+        }
+       },
+       {
+        "role": "admin"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 3,
+     "where": {
+      "$and": [
+       {
+        "user_id": {
+         "$in": [
+          "u1",
+          "u2",
+          "u3"
+         ]
+        }
+       },
+       {
+        "role": "admin"
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "recency_timestamp_window_range_query",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Inclusive ($gte/$lte) vs exclusive ($gt/$lt) numeric timestamp filters exclude closer stale vectors and return exact window boundaries; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "news_recency",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.95,
+       0.3
+      ],
+      [
+       0.85,
+       0.5
+      ],
+      [
+       0.7,
+       0.7
+      ],
+      [
+       0.4,
+       0.9
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "ts 100",
+      "ts 200",
+      "ts 300",
+      "ts 400",
+      "ts 500",
+      "ts 600"
+     ],
+     "metadatas": [
+      {
+       "ts": 1700000100
+      },
+      {
+       "ts": 1700000200
+      },
+      {
+       "ts": 1700000300
+      },
+      {
+       "ts": 1700000400
+      },
+      {
+       "ts": 1700000500
+      },
+      {
+       "ts": 1700000600
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 5,
+     "where": {
+      "ts": {
+       "$gte": 1700000400
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$and": [
+       {
+        "ts": {
+         "$gt": 1700000200
+        }
+       },
+       {
+        "ts": {
+         "$lt": 1700000500
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 5,
+     "where": {
+      "$and": [
+       {
+        "ts": {
+         "$gte": 1700000200
+        }
+       },
+       {
+        "ts": {
+         "$lte": 1700000400
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "recency_timestamp_float_and_int_comparison",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Filtering float epoch timestamps using integer vs float $gte/$gt/$lt bounds traps emulators with strict int-vs-float type separation in SQLite metadata columns; same intended semantics across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "float_ts_logs",
+     "configuration": {
+      "hnsw": {
+       "space": "l2"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "f1",
+      "f2",
+      "f3",
+      "f4"
+     ],
+     "embeddings": [
+      [
+       0.1,
+       0.0
+      ],
+      [
+       0.2,
+       0.0
+      ],
+      [
+       0.3,
+       0.0
+      ],
+      [
+       0.4,
+       0.0
+      ]
+     ],
+     "documents": [
+      "ev 1",
+      "ev 2",
+      "ev 3",
+      "ev 4"
+     ],
+     "metadatas": [
+      {
+       "ts": 1700000100.5
+      },
+      {
+       "ts": 1700000200.25
+      },
+      {
+       "ts": 1700000300.75
+      },
+      {
+       "ts": 1700000400.0
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "ts": {
+       "$gte": 1700000200
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "ts": {
+       "$lt": 1700000400
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 4,
+     "where": {
+      "ts": {
+       "$gt": 1700000200.25
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "recency_ttl_retention_delete_old_records",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "TTL retention sweep via POST /delete with numeric $lte removes expired entries from both count and HNSW before newer events are ingested and queried; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "event_ttl",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "e1",
+      "e2",
+      "e3",
+      "e4",
+      "e5",
+      "e6"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.95,
+       0.2
+      ],
+      [
+       0.9,
+       0.4
+      ],
+      [
+       0.7,
+       0.7
+      ],
+      [
+       0.4,
+       0.9
+      ],
+      [
+       0.1,
+       0.99
+      ]
+     ],
+     "documents": [
+      "old 1",
+      "old 2",
+      "old 3",
+      "keep 4",
+      "keep 5",
+      "keep 6"
+     ],
+     "metadatas": [
+      {
+       "ts": 1000
+      },
+      {
+       "ts": 2000
+      },
+      {
+       "ts": 3000
+      },
+      {
+       "ts": 4000
+      },
+      {
+       "ts": 5000
+      },
+      {
+       "ts": 6000
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "ts": {
+       "$lte": 3000
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "ts": {
+       "$lte": 3000
+      }
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "e7"
+     ],
+     "embeddings": [
+      [
+       0.8,
+       0.6
+      ]
+     ],
+     "documents": [
+      "fresh 7"
+     ],
+     "metadatas": [
+      {
+       "ts": 7000
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 3,
+     "where": {
+      "ts": {
+       "$gte": 5000
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "recency_timestamp_update_touch_refreshes_record",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Refreshing an older record's numeric timestamp via /update immediately updates metadata indexing so it enters the recency query window while retaining its original vector; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "touch_recency",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "i1",
+      "i2",
+      "i3",
+      "i4"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.8,
+       0.6
+      ],
+      [
+       0.5,
+       0.85
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "stale doc",
+      "mid doc 1",
+      "mid doc 2",
+      "latest doc"
+     ],
+     "metadatas": [
+      {
+       "ts": 100,
+       "tag": "kb"
+      },
+      {
+       "ts": 200,
+       "tag": "kb"
+      },
+      {
+       "ts": 300,
+       "tag": "kb"
+      },
+      {
+       "ts": 400,
+       "tag": "kb"
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 4,
+     "where": {
+      "ts": {
+       "$gte": 350
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "i1"
+     ],
+     "metadatas": [
+      {
+       "ts": 500
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "ts": {
+       "$gte": 350
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 4,
+     "where": {
+      "ts": {
+       "$gte": 350
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "collection_metadata_config_notes_lifecycle",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Collection metadata stores mixed scalar config notes (str/int/bool) and PUT new_metadata replaces the whole map without resetting HNSW space or records; 1.4/1.5 may include schema field in collection GET.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "embed_notes",
+     "metadata": {
+      "model": "text-embed-v3",
+      "chunk_size": 512,
+      "overlap": 64,
+      "normalized": true
+     },
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/embed_notes"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "n1",
+      "n2",
+      "n3"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.6,
+       0.8
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "doc 1",
+      "doc 2",
+      "doc 3"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "PUT",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}",
+    "body": {
+     "new_metadata": {
+      "model": "text-embed-v3",
+      "chunk_size": 256,
+      "active": true
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/embed_notes"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 3
+    }
+   }
+  ]
+ },
+ {
+  "name": "collection_metadata_hnsw_space_compat_with_notes",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Legacy hnsw:space in collection metadata configures cosine distance, and updating config notes via PUT without repeating hnsw:space preserves cosine distance; schema/configuration_json serialization may differ between 1.3 and 1.4/1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "legacy_meta_col",
+     "metadata": {
+      "hnsw:space": "cosine",
+      "app": "search_v1",
+      "schema_ver": 1
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/legacy_meta_col"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "v1",
+      "v2",
+      "v3"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       2.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "unit x",
+      "scaled x",
+      "unit y"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 3
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}",
+    "body": {
+     "new_metadata": {
+      "app": "search_v2",
+      "schema_ver": 2
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/legacy_meta_col"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 3
+    }
+   }
+  ]
+ },
+ {
+  "name": "full_rag_pipeline_phased_counts_and_gets",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "End-to-end 4-phase RAG flow (add, upsert, soft-delete + where-reindex, rename) verifies exact counts, get payloads, and compound ACL/recency/keyword queries after every phase; same across 1.3-1.5 (schema field in 1.4/1.5 GET).",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "rag_prod",
+     "metadata": {
+      "pipeline": "v1"
+     },
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a0",
+      "a1",
+      "b0",
+      "b1"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.9,
+       0.4,
+       0.0
+      ],
+      [
+       0.6,
+       0.8,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ]
+     ],
+     "documents": [
+      "a0 old cache",
+      "a1 old cache",
+      "b0 cache tip",
+      "b1 cache guide"
+     ],
+     "metadatas": [
+      {
+       "source": "a.md",
+       "user_id": "u1",
+       "ts": 100,
+       "deleted": false
+      },
+      {
+       "source": "a.md",
+       "user_id": "u1",
+       "ts": 100,
+       "deleted": false
+      },
+      {
+       "source": "b.md",
+       "user_id": "u2",
+       "ts": 200,
+       "deleted": false
+      },
+      {
+       "source": "b.md",
+       "user_id": "u2",
+       "ts": 300,
+       "deleted": false
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/upsert",
+    "body": {
+     "ids": [
+      "a1",
+      "c0"
+     ],
+     "embeddings": [
+      [
+       0.8,
+       0.5,
+       0.2
+      ],
+      [
+       0.1,
+       0.2,
+       0.9
+      ]
+     ],
+     "documents": [
+      "a1 dedup cache",
+      "c0 fresh cache"
+     ],
+     "metadatas": [
+      {
+       "source": "a.md",
+       "user_id": "u1",
+       "ts": 250,
+       "deleted": false
+      },
+      {
+       "source": "c.md",
+       "user_id": "u1",
+       "ts": 400,
+       "deleted": false
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "b0"
+     ],
+     "metadatas": [
+      {
+       "deleted": true
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "source": "a.md"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a_new"
+     ],
+     "embeddings": [
+      [
+       0.95,
+       0.2,
+       0.1
+      ]
+     ],
+     "documents": [
+      "a_new reindexed cache"
+     ],
+     "metadatas": [
+      {
+       "source": "a.md",
+       "user_id": "u1",
+       "ts": 500,
+       "deleted": false
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "PUT",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}",
+    "body": {
+     "new_name": "rag_v2"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/rag_v2"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "n_results": 4,
+     "where": {
+      "$and": [
+       {
+        "user_id": {
+         "$in": [
+          "u1",
+          "u2"
+         ]
+        }
+       },
+       {
+        "deleted": false
+       },
+       {
+        "ts": {
+         "$gte": 300
+        }
+       }
+      ]
+     },
+     "where_document": {
+      "$contains": "cache"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "full_multi_phase_include_projections_and_cleanup",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "expect": "Verifies exact include projections (empty include returns null for non-id fields, uris survive /update) across add, update, where-delete, and collection teardown; same across 1.3-1.5.",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "audit_store",
+     "metadata": {
+      "retention_days": 30
+     },
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "u1",
+      "u2",
+      "u3",
+      "u4"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.8,
+       0.6
+      ],
+      [
+       0.4,
+       0.9
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "audit 1",
+      "audit 2",
+      "audit 3",
+      "audit 4"
+     ],
+     "metadatas": [
+      {
+       "status": "open"
+      },
+      {
+       "status": "open"
+      },
+      {
+       "status": "closed"
+      },
+      {
+       "status": "open"
+      }
+     ],
+     "uris": [
+      "s3://b/1",
+      "s3://b/2",
+      "s3://b/3",
+      "s3://b/4"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "uris",
+      "metadatas"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "n_results": 2,
+     "include": [
+      "distances"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "u2"
+     ],
+     "metadatas": [
+      {
+       "status": "reviewed"
+      }
+     ],
+     "uris": [
+      "s3://b/2-v2"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "status": "closed"
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "documents",
+      "metadatas",
+      "uris",
+      "embeddings"
+     ]
+    }
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/audit_store"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/audit_store"
+   }
+  ]
+ }
+]

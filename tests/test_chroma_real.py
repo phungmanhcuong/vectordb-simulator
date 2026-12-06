@@ -12,11 +12,11 @@ FLOORS = {
     ("1.4", "probe_c1.json"): 1.0,
     ("1.5", "probe_c1.json"): 1.0,
     ("1.3", "gemini_r1a.json"): 1.0,
-    ("1.3", "gemini_r1b.json"): 0.9,
+    ("1.3", "gemini_r1b.json"): 0.95,
     ("1.4", "gemini_r1a.json"): 1.0,
-    ("1.4", "gemini_r1b.json"): 0.9,
+    ("1.4", "gemini_r1b.json"): 0.95,
     ("1.5", "gemini_r1a.json"): 1.0,
-    ("1.5", "gemini_r1b.json"): 0.9,
+    ("1.5", "gemini_r1b.json"): 0.95,
     ("1.3", "probe_c2.json"): 1.0,
     ("1.4", "probe_c2.json"): 1.0,
     ("1.5", "probe_c2.json"): 1.0,
@@ -29,6 +29,9 @@ FLOORS = {
     ("1.3", "gemini_r3b.json"): 1.0,
     ("1.4", "gemini_r3b.json"): 1.0,
     ("1.5", "gemini_r3b.json"): 1.0,
+    ("1.3", "gemini_r3a.json"): 0.97,
+    ("1.4", "gemini_r3a.json"): 0.97,
+    ("1.5", "gemini_r3a.json"): 0.97,
 }
 
 

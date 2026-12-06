@@ -77,8 +77,9 @@ Fixes for these are made after the score, with their own new scenario file; the 
 
 - **Creating a collection with array metadata crashes Chroma 1.5** (the connection closes without an answer); the
   simulator creates the collection.
-- **Cosine distance of nearly identical directions**: Chroma's float32 arithmetic gave 5.96e-08 where the simulator
-  gives 0 (`[30, 40]` against the query `[0.6, 0.8]`; 1 step).
+- **Cosine distances are computed in float32** the way that fits every recorded value best (unit vectors from the
+  float32 reciprocal of the norm, a fused multiply-add sum: 252 of 256 recorded scenarios); one recorded distance still
+  differs in the fifth digit (0.0266 real, 0.026601 simulated; round 3a).
 - **Chroma 1.4 left out one matching record** of a filtered query right after an upsert (1 scenario of 40 in round
   2a); 1.3 and 1.5 return it, as the simulator does.
 - **`/search`** answers 501 on a local Chroma server; the simulator checks the body as Chroma does and answers the
