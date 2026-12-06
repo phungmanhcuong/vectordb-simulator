@@ -662,6 +662,15 @@ def check_types(kind: str, data, raw: str, action: str = ""):
         if name == "new_configuration" and isinstance(v, dict) and v.get("hnsw") is not None and \
                 not isinstance(v["hnsw"], dict):
             bad([name, "hnsw"], v["hnsw"], "struct UpdateHnswConfiguration")
+        if name in ("configuration", "new_configuration") and isinstance(v, dict) and isinstance(v.get("hnsw"), dict):
+            for k, x in v["hnsw"].items():
+                if x is None:
+                    continue
+                if k in ("ef_search", "ef_construction", "max_neighbors", "num_threads", "sync_threshold",
+                         "batch_size") and not (isinstance(x, int) and not isinstance(x, bool) and x >= 0):
+                    bad([name, "hnsw", k], x, "usize")
+                if k == "resize_factor" and (isinstance(x, bool) or not isinstance(x, (int, float))):
+                    bad([name, "hnsw", k], x, "f64")
         if typ == "bool" and not isinstance(v, bool):
             bad([name], v, "a boolean")
         if typ == "u32" and not (isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 2 ** 32):
