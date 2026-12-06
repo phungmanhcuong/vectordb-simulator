@@ -78,8 +78,8 @@ from vectordb_simulator.qdrant import Simulator
 
 sim = Simulator(path="./qdrant-data")     # the same for vectordb_simulator.chroma.Simulator
 sim.request("PUT", "/collections/docs", {"vectors": {"size": 3, "distance": "Cosine"}})
-# ... the process stops, even without sim.close() ...
-sim = Simulator(path="./qdrant-data")     # the collection and its points are back
+sim.close()                               # or the process just stops: the request is already on disk
+sim = Simulator(path="./qdrant-data")     # the collection is back
 ```
 
 Every request that may change the state is written to a journal (and flushed to disk) before its answer is returned;
