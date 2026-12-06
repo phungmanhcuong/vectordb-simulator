@@ -136,6 +136,11 @@ class Persistent:
                         except Exception:  # noqa: BLE001   (the journal still holds everything; tried again later)
                             store.count = 0
 
+    def start(self, host: str = "127.0.0.1", port: int = 0):
+        """Serve this simulator over HTTP on its own thread; returns the server (``.url``, ``.stop()``)."""
+        from .server import Server
+        return Server(self, host, port).start()
+
     def snapshot(self):
         """Write the whole state now (the journal starts over)."""
         if self._lock is None:

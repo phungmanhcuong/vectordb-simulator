@@ -93,3 +93,9 @@ The held-out file (40 scenarios written by Gemini, never seen while fixing) was 
 twice agreed with itself on 39 of 40 (collection list paging is random). The two rules it found were fixed after the
 score was stored: on 1.5 a `$contains` operand must be one scalar, and query embeddings of different lengths answer
 "Inconsistent dimensions in provided embeddings". Now 39 or 40 of 40; the rest is the random paging.
+
+## HTTP server
+
+- **Qdrant's gRPC API is not served**, only REST (qdrant-client works with `prefer_grpc=False`, its default).
+- `/telemetry`, `/metrics`, `/cluster` and snapshots of Qdrant, and Chroma's `/openapi.json`, are not simulated.
+- One process per state folder; the server is threaded, requests to one simulator run one at a time.

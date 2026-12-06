@@ -1,0 +1,212 @@
+{
+ "count": {
+  "count": 20
+ },
+ "count_after": {
+  "count": 18
+ },
+ "create": true,
+ "delete": {
+  "operation_id": 5,
+  "status": "completed"
+ },
+ "drop": true,
+ "exists": true,
+ "exists_before": false,
+ "index": {
+  "operation_id": 3,
+  "status": "completed"
+ },
+ "info_status": [
+  "green",
+  18,
+  {
+   "datatype": null,
+   "distance": "Cosine",
+   "hnsw_config": null,
+   "memory": null,
+   "multivector_config": null,
+   "on_disk": null,
+   "quantization_config": null,
+   "size": 4
+  }
+ ],
+ "list": [
+  "<name>"
+ ],
+ "missing": [
+  "UnexpectedResponse",
+  404
+ ],
+ "query": [
+  {
+   "id": 1,
+   "order_value": null,
+   "payload": {
+    "n": 1,
+    "tag": "a"
+   },
+   "score": 0.74421,
+   "shard_key": null,
+   "vector": null,
+   "version": 1
+  },
+  {
+   "id": 2,
+   "order_value": null,
+   "payload": {
+    "n": 2,
+    "tag": "b"
+   },
+   "score": 0.73521,
+   "shard_key": null,
+   "vector": null,
+   "version": 1
+  },
+  {
+   "id": 3,
+   "order_value": null,
+   "payload": {
+    "n": 3,
+    "tag": "a"
+   },
+   "score": 0.71351,
+   "shard_key": null,
+   "vector": null,
+   "version": 1
+  }
+ ],
+ "query_filter": [
+  {
+   "id": 2,
+   "order_value": null,
+   "payload": {
+    "n": 2,
+    "tag": "b"
+   },
+   "score": 0.73521,
+   "shard_key": null,
+   "vector": null,
+   "version": 1
+  },
+  {
+   "id": 4,
+   "order_value": null,
+   "payload": {
+    "n": 4,
+    "tag": "b"
+   },
+   "score": 0.69801,
+   "shard_key": null,
+   "vector": null,
+   "version": 1
+  },
+  {
+   "id": 6,
+   "order_value": null,
+   "payload": {
+    "n": 6,
+    "tag": "b"
+   },
+   "score": 0.67929,
+   "shard_key": null,
+   "vector": null,
+   "version": 1
+  }
+ ],
+ "retrieve": [
+  {
+   "id": 3,
+   "order_value": null,
+   "payload": {
+    "n": 3,
+    "tag": "a"
+   },
+   "shard_key": null,
+   "vector": [
+    0.68376,
+    0.22792,
+    -0.68376,
+    0.11396
+   ]
+  },
+  {
+   "id": 4,
+   "order_value": null,
+   "payload": {
+    "n": 4,
+    "tag": "b"
+   },
+   "shard_key": null,
+   "vector": [
+    0.69369,
+    0.17342,
+    -0.69369,
+    0.08671
+   ]
+  }
+ ],
+ "scroll": [
+  [
+   {
+    "id": 1,
+    "order_value": null,
+    "payload": {
+     "n": 1,
+     "tag": "a"
+    },
+    "shard_key": null,
+    "vector": null
+   },
+   {
+    "id": 2,
+    "order_value": null,
+    "payload": {
+     "n": 2,
+     "tag": "b"
+    },
+    "shard_key": null,
+    "vector": null
+   },
+   {
+    "id": 3,
+    "order_value": null,
+    "payload": {
+     "n": 3,
+     "tag": "a"
+    },
+    "shard_key": null,
+    "vector": null
+   },
+   {
+    "id": 4,
+    "order_value": null,
+    "payload": {
+     "n": 4,
+     "tag": "b"
+    },
+    "shard_key": null,
+    "vector": null
+   },
+   {
+    "id": 5,
+    "order_value": null,
+    "payload": {
+     "n": 5,
+     "tag": "a"
+    },
+    "shard_key": null,
+    "vector": null
+   }
+  ],
+  6
+ ],
+ "set_payload": {
+  "operation_id": 4,
+  "status": "completed"
+ },
+ "upsert": {
+  "operation_id": 1,
+  "status": "completed"
+ }
+}

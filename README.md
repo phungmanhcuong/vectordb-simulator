@@ -43,6 +43,29 @@ status, body = sim.request("POST", f"{D}/collections/{col['id']}/query",
 print(status, body["ids"], body["distances"])         # 200 [['a']] [[0.0049628615]]
 ```
 
+## As a real HTTP server
+
+The simulators also answer over HTTP, so the official clients work against them unchanged:
+
+```python
+from qdrant_client import QdrantClient
+from vectordb_simulator.qdrant import Simulator
+
+with Simulator(version="1.20").start() as server:      # a free port on 127.0.0.1
+    client = QdrantClient(url=server.url)
+    client.create_collection("docs", vectors_config={"size": 3, "distance": "Cosine"})
+```
+
+```bash
+vectordb-simulator serve --kind qdrant --port 6333                 # or: python -m vectordb_simulator serve ...
+vectordb-simulator serve --kind chroma --port 8000 --version 1.4 --path ./chroma-data
+```
+
+`chromadb.HttpClient(host="localhost", port=8000)` works the same way. A qdrant-client and a chromadb-client
+workflow (create, upsert/add, filtered queries, scroll/get, payload and metadata updates, deletes, errors) give the very
+results they give against real Qdrant 1.18.3, 1.19.2, 1.20.3 and Chroma 1.3.7, 1.4.1, 1.5.9 (`tests/test_clients.py`;
+the real results are fixtures). Qdrant's gRPC API is not served.
+
 ## Keeping the state on disk
 
 Give a folder and the simulator keeps its state across restarts:

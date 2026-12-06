@@ -16,6 +16,9 @@ keywords = ["vector", "vector-database", "qdrant", "chroma", "hnsw", "simulator"
 [project.optional-dependencies]
 test = ["pytest>=7"]
 
+[project.scripts]
+vectordb-simulator = "vectordb_simulator.server:main"
+
 [project.urls]
 Repository = "https://github.com/phungmanhcuong/vectordb-simulator"
 

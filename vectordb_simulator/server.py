@@ -1,0 +1,150 @@
+"""The simulators behind a real HTTP server, so that qdrant-client, chromadb.HttpClient or any HTTP code can use them.
+
+In a test::
+
+    from vectordb_simulator.qdrant import Simulator
+    server = Simulator().start()          # a free port on 127.0.0.1
+    client = QdrantClient(url=server.url)
+    ...
+    server.stop()
+
+From a shell::
+
+    vectordb-simulator serve --kind qdrant --port 6333 [--version 1.20] [--path ./data]
+    vectordb-simulator serve --kind chroma --port 8000 [--version 1.5] [--path ./data]
+
+Qdrant's gRPC API is not served (REST only).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import signal
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+class Text(str):
+    """An answer sent as text/plain (Qdrant's health checks), not as JSON."""
+
+
+def _handler(sim):
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        server_version = "vectordb-simulator"
+
+        def log_message(self, *args):          # quiet: tests read their own output
+            pass
+
+        def _body(self):
+            if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
+                parts = []
+                while True:
+                    size = int(self.rfile.readline().strip().split(b";")[0] or b"0", 16)
+                    if size == 0:
+                        self.rfile.readline()
+                        break
+                    parts.append(self.rfile.read(size))
+                    self.rfile.readline()
+                raw = b"".join(parts)
+            else:
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length) if length else b""
+            if not raw:
+                return None
+            try:
+                return raw.decode("utf-8")           # the text itself: error messages point into it
+            except UnicodeDecodeError:
+                return raw
+
+        def _answer(self):
+            method = self.command.upper()
+            try:
+                status, out = sim.request("GET" if method == "HEAD" else method, self.path, self._body())
+            except Exception as e:  # noqa: BLE001   (a simulator bug must not kill the server)
+                status, out = 500, {"error": "InternalError", "message": f"simulator error: {e!r}"}
+            if isinstance(out, Text):
+                data, kind = out.encode(), "text/plain; charset=utf-8"
+            else:
+                data, kind = json.dumps(out, separators=(",", ":"), ensure_ascii=False).encode(), "application/json"
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            if method != "HEAD":
+                self.wfile.write(data)
+
+        do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = do_HEAD = _answer
+
+    return Handler
+
+
+class Server:
+    """A simulator served over HTTP on its own thread; ``url`` is where it listens."""
+
+    def __init__(self, sim, host: str = "127.0.0.1", port: int = 0):
+        self.sim = sim
+        self.httpd = ThreadingHTTPServer((host, port), _handler(sim))
+        self.httpd.daemon_threads = True
+        self.host, self.port = host, self.httpd.server_address[1]
+        self.url = f"http://{host}:{self.port}"
+        self.thread = None
+
+    def start(self) -> "Server":
+        self.thread = threading.Thread(target=self.httpd.serve_forever, name="vectordb-simulator", daemon=True)
+        self.thread.start()
+        return self
+
+    def stop(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        if self.thread is not None:
+            self.thread.join(timeout=5)
+
+    def __enter__(self):
+        return self.start() if self.thread is None else self
+
+    def __exit__(self, *exc):
+        self.stop()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="vectordb-simulator", description="Serve a simulated vector database.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    serve = sub.add_parser("serve", help="answer HTTP requests as Qdrant or Chroma would")
+    serve.add_argument("--kind", choices=("qdrant", "chroma"), required=True)
+    serve.add_argument("--version", help="Qdrant 1.18, 1.19, 1.20; Chroma 1.3, 1.4, 1.5 (default: the newest)")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, help="default: 6333 for Qdrant, 8000 for Chroma")
+    serve.add_argument("--path", help="a folder that keeps the state across restarts")
+    serve.add_argument("--snapshot-every", type=int, default=1000)
+    args = parser.parse_args(argv)
+    if args.kind == "qdrant":
+        from .qdrant import Simulator
+    else:
+        from .chroma import Simulator
+    options = {"path": args.path, "snapshot_every": args.snapshot_every}
+    if args.version:
+        options["version"] = args.version
+    sim = Simulator(**options)
+    port = args.port if args.port is not None else (6333 if args.kind == "qdrant" else 8000)
+    server = Server(sim, args.host, port)
+    print(f"{args.kind} {sim.version} simulator on {server.url}" + (f", state in {args.path}" if args.path else ""),
+          flush=True)
+    stop = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    server.start()
+    try:
+        while not stop.wait(0.5):
+            pass
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.stop()
+        sim.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

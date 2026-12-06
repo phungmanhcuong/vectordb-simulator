@@ -19,6 +19,7 @@ from json.decoder import scanstring
 from . import qfilter, qsearch, qvalidate
 from .core import BadVector, Collection, Space, f32, higher_is_better, short32
 from .persist import Persistent
+from .server import Text
 
 VERSIONS = ("1.18", "1.19", "1.20")
 DISTANCES = {"Cosine": "cosine", "Dot": "dot", "Euclid": "euclid", "Manhattan": "manhattan"}
@@ -194,6 +195,13 @@ class QCollection:
         return self.op
 
 
+# the release each version stands for (recorded on the qdrant/qdrant images), and the plain-text health answers
+RELEASES = {"1.18": ("1.18.3", "db8fa43fcb6aedec1e739487e17a99731b74590a"),
+            "1.19": ("1.19.2", "016542aa5deb6c66380bb137badf73d54f742bde"),
+            "1.20": ("1.20.3", "0e7061a7ad2e0660ca7507ad154eb2e95e6f51c6")}
+SERVICE_TEXT = {"/healthz": "healthz check passed", "/livez": "healthz check passed", "/readyz": "all shards are ready"}
+
+
 class Simulator(Persistent):
     """Qdrant in memory. `request()` answers in the process."""
 
@@ -220,6 +228,12 @@ class Simulator(Persistent):
     def _handle(self, method: str, path: str, body=None) -> tuple:
         started = time.perf_counter()
         self.calls.append((method, path))
+        plain = path.split("?", 1)[0].rstrip("/") or "/"
+        if method.upper() == "GET" and plain in SERVICE_TEXT:            # health checks answer plain text
+            return 200, Text(SERVICE_TEXT[plain])
+        if method.upper() == "GET" and plain == "/":
+            full, commit = RELEASES[self.version]
+            return 200, {"title": "qdrant - vector search engine", "version": full, "commit": commit}
         if isinstance(body, (bytes, bytearray)):
             body = body.decode()
         raw = body if isinstance(body, str) else (json.dumps(body) if body is not None else "")

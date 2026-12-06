@@ -1,0 +1,112 @@
+{
+ "after": {
+  "documents": [
+   "new x",
+   "blue sky",
+   "green",
+   "v"
+  ],
+  "embeddings": [
+   [
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.5,
+    0.2,
+    0.9
+   ],
+   [
+    1.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "ids": [
+   "x",
+   "y",
+   "w",
+   "v"
+  ],
+  "metadatas": [
+   {
+    "k": 1
+   },
+   {
+    "k": 9
+   },
+   null,
+   null
+  ]
+ },
+ "bad_dim": [
+  "InvalidArgumentError",
+  "Collection expecting embedding with dimension of 3, got 2"
+ ],
+ "count": 4,
+ "get": {
+  "documents": [
+   "red apple",
+   "red and blue"
+  ],
+  "ids": [
+   "x",
+   "z"
+  ],
+  "metadatas": [
+   {
+    "k": 1
+   },
+   {
+    "k": 1
+   }
+  ]
+ },
+ "goc_same_id": true,
+ "heartbeat_type": "int",
+ "listed": 1,
+ "meta": {
+  "team": "b"
+ },
+ "missing": "NotFoundError",
+ "peek": [
+  "x",
+  "y"
+ ],
+ "query": {
+  "distances": [
+   [
+    0.00496,
+    0.22604
+   ]
+  ],
+  "documents": [
+   [
+    "red apple",
+    "red and blue"
+   ]
+  ],
+  "ids": [
+   [
+    "x",
+    "z"
+   ]
+  ],
+  "metadatas": [
+   [
+    {
+     "k": 1
+    },
+    {
+     "k": 1
+    }
+   ]
+  ]
+ }
+}

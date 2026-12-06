@@ -11,10 +11,13 @@ were asked in. Distances: l2 is the squared euclidean distance, cosine is 1 - co
 """
 from __future__ import annotations
 
+import base64
 import copy
 import json
 import math
 import re
+import struct
+import time
 import uuid
 
 from .core import Collection, Space, f32, short32
@@ -34,6 +37,24 @@ class CError(Exception):
 
 def invalid(message: str) -> CError:
     return CError(400, "InvalidArgumentError", message)
+
+
+_B64 = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")
+
+
+def _from_base64(text: str) -> list:
+    """An embedding sent as base64 of little-endian float32 (what chromadb clients send when the server says it
+    reads them), with the Rust base64 crate's errors (recorded on 1.3-1.5)."""
+    body = text.rstrip("=")
+    for i, ch in enumerate(body):
+        if ch not in _B64:
+            raise invalid(f"Invalid base64 string: Invalid symbol {ord(ch)}, offset {i}.")
+    if len(text) % 4 or len(text) - len(body) > 2:
+        raise invalid("Invalid base64 string: Invalid padding")
+    raw = base64.b64decode(text)
+    if len(raw) % 4:
+        raise invalid(f"Invalid byte length: {len(raw)} bytes cannot be converted to f32 values (must be divisible by 4)")
+    return list(struct.unpack(f"<{len(raw) // 4}f", raw))
 
 
 def missing(message: str) -> CError:
@@ -148,6 +169,40 @@ class Simulator(Persistent):
     def major(self) -> tuple:
         return tuple(int(x) for x in self.version.split("."))
 
+    def _service(self, method: str, path: str, data, raw: str):
+        """The routes a client calls besides the data: heartbeat, version, identity, checks, tenants, the old v1 API
+        (recorded: the same on 1.3, 1.4 and 1.5)."""
+        if path.startswith("/api/v1/"):
+            raise CError(410, "Unimplemented", "The v1 API is deprecated. Please use /v2 apis")
+        if method == "GET":
+            fixed = {"/api/v2/version": "1.0.0",
+                     "/api/v2/auth/identity": {"user_id": "", "tenant": "default_tenant",
+                                               "databases": ["default_database"]},
+                     "/api/v2/pre-flight-checks": {"max_batch_size": 5461, "supports_base64_encoding": True},
+                     "/api/v2/healthcheck": {"is_executor_ready": True, "is_log_client_ready": True}}
+            if path in fixed:
+                return 200, copy.deepcopy(fixed[path])
+            if path == "/api/v2/heartbeat":
+                return 200, {"nanosecond heartbeat": time.time_ns()}
+        tenants = self.__dict__.setdefault("tenants", {"default_tenant"})
+        if path == "/api/v2/tenants" and method == "POST":
+            name = data.get("name") if isinstance(data, dict) else None
+            if not isinstance(data, dict) or "name" not in data:
+                raise unparsable(f"missing field `name` at line 1 column {len(raw)}")
+            if not isinstance(name, str):
+                raise unparsable(f"name: invalid type: {unexpected(name)}, expected a string at line 1 column "
+                                 f"{len(raw) - 1}")
+            if name in tenants:
+                raise CError(409, "ChromaError", f"Tenant [{name}] already exists")
+            tenants.add(name)
+            return 200, {}
+        m = re.fullmatch(r"/api/v2/tenants/([^/]+)", path)
+        if m and method == "GET":
+            if m.group(1) not in tenants:
+                raise missing(f"Tenant [{m.group(1)}] not found")
+            return 200, {"name": m.group(1), "resource_name": None}
+        return None
+
     # ---- entry -----------------------------------------------------------------------------------------------
     def _handle(self, method: str, path: str, body=None) -> tuple:
         self.calls.append((method, path))
@@ -171,6 +226,9 @@ class Simulator(Persistent):
     def _route(self, method: str, full_path: str, data, raw: str):
         path, _, query = full_path.partition("?")
         params = dict(x.partition("=")[::2] for x in query.split("&") if x)
+        service = self._service(method, path, data, raw)
+        if service is not None:
+            return service
         m = re.fullmatch(r"/api/v2/tenants/([^/]+)/databases", path)
         if m and method == "POST":
             return self._create_db(m.group(1), data)
@@ -391,6 +449,8 @@ class Simulator(Persistent):
                     raise unparsable(f"{col}[{i}]: invalid type: {unexpected(d)}, expected a string at line 1 column "
                                      f"{_value_end(raw, [col, i])}")
         emb = cols["embeddings"]
+        if isinstance(emb, list) and emb and all(isinstance(row, str) for row in emb):
+            emb = cols["embeddings"] = [_from_base64(row) for row in emb]     # the clients' packed float32 form
         if emb is not None and not (isinstance(emb, list) and all(
                 isinstance(row, list) and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in row)
                 for row in emb)):

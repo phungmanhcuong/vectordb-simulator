@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `Simulator().start()` and `vectordb-simulator serve --kind qdrant|chroma [--version] [--port] [--path]`: the
+  simulators behind a real HTTP server. qdrant-client 1.20.0 and chromadb-client 1.5.9 workflows give the results the
+  real servers give. Qdrant's root and health routes; Chroma's heartbeat, version, identity, pre-flight checks,
+  healthcheck, tenants, the 410 of the v1 API, and embeddings sent as base64 (what chromadb clients send).
+
 - `Simulator(path=...)` for Qdrant and Chroma: a snapshot and a journal of the requests that change the state, flushed
   to disk before each answer; reopening restores the state exactly (generated ids and times included), also after a
   crash in the middle of a write.
