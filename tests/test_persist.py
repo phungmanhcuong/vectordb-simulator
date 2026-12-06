@@ -271,3 +271,35 @@ def test_a_failed_opening_lets_the_folder_go_and_keeps_the_journal(tmp_path):
         chroma.Simulator(path=tmp_path)
     assert (tmp_path / "journal.jsonl").read_bytes() == before
     qdrant.Simulator(path=tmp_path).close()
+
+
+@pytest.mark.skipif(not hasattr(__import__("os"), "fork"), reason="needs a POSIX process to kill")
+@pytest.mark.parametrize("delay", [0.05, 0.15, 0.4])
+def test_a_process_killed_mid_write_loses_no_acknowledged_write(tmp_path, delay):
+    """A real crash: a child writes points one by one and prints each answer it got; it is killed (SIGKILL) at some
+    moment. Reopened, the folder holds every acknowledged point, and at most the one being written."""
+    import os
+    import signal
+    import subprocess
+    import sys
+    import time
+    child = subprocess.Popen([sys.executable, "-c", (
+        "import sys\n"
+        "from vectordb_simulator import qdrant\n"
+        f"sim = qdrant.Simulator(path={str(tmp_path)!r}, snapshot_every=7)\n"
+        "sim.request('PUT', '/collections/c', {'vectors': {'size': 8, 'distance': 'Dot'}})\n"
+        "i = 0\n"
+        "while True:\n"
+        "    sim.request('PUT', '/collections/c/points', {'points': [{'id': i, 'vector': [i] * 8}]})\n"
+        "    print(i, flush=True)\n"
+        "    i += 1\n")], stdout=subprocess.PIPE, text=True,
+        cwd=str(__import__("pathlib").Path(__file__).resolve().parent.parent))
+    first = child.stdout.readline()                               # it runs: now it is killed at some moment
+    time.sleep(delay)
+    os.kill(child.pid, signal.SIGKILL)
+    child.wait()
+    acknowledged = [int(x) for x in (first + child.stdout.read()).split()]
+    again = qdrant.Simulator(path=tmp_path)
+    count = again.request("POST", "/collections/c/points/count", {})[1]["result"]["count"]
+    assert len(acknowledged) <= count <= len(acknowledged) + 1
+    assert count > 0
