@@ -346,9 +346,9 @@ class Simulator:
             rules = qvalidate.collection_rules(data)
         elif where == "index" and method == "PUT":
             qvalidate.check_index_body(data)
-            rules = qvalidate.index_rules(data)
+            rules = qvalidate.index_rules(data, self.major)
         else:
-            qvalidate.check_points_body(where, method, data, 0)
+            qvalidate.check_points_body(where, method, data, 0, self.major)
             rules = None
         if rules:
             raise qvalidate.Invalid(rules)
@@ -608,7 +608,7 @@ class Simulator:
                 status = "yellow"
         out = {"status": status, "optimizer_status": "ok",
                "points_count": len(c.core.points), "segments_count": segments,
-               "indexed_vectors_count": sum(c.stats.docs.values()),
+               "indexed_vectors_count": c.stats.indexed,
                "config": {"params": params, "hnsw_config": hnsw, "optimizer_config": opt, "wal_config": wal,
                           "quantization_config": cfg.get("quantization_config"),
                           **({"strict_mode_config": c.strict} if c.strict is not None else {})},
@@ -691,7 +691,8 @@ class Simulator:
             return {"": vector}
         if isinstance(vector, dict):
             if c.unnamed and set(vector) - {""}:
-                raise wrong(f"Not existing vector name error: {next(k for k in vector if k)}")
+                names = [k for k in vector if k]
+                raise wrong(f"Not existing vector name error: {names[0] if self.major >= (1, 20) else names[-1]}")
             for k, v in vector.items():
                 if isinstance(v, list) and not v:
                     raise invalid([f"{where}.vector.{k}: dense vector must not be empty"])
@@ -937,8 +938,8 @@ class Simulator:
             if kind in ("integer", "float", "datetime"):
                 shown.setdefault("is_principal", None)
         entry = {"data_type": kind, **({"params": shown} if shown else {})}
-        if c.payload_schema.get(data.get("field_name")) != entry:
-            c.next_op()                                # recorded: a new or changed index takes two operation ids
+        if c.payload_schema.get(data.get("field_name")) != entry or self.major < (1, 20):
+            c.next_op()                # recorded: two operation ids, one on 1.20 when the same index is made again
         c.payload_schema[data.get("field_name")] = entry
         return self._op_result(c, params)
 

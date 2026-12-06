@@ -162,7 +162,7 @@ SEARCHES = ("points/search", "points/query", "points/recommend", "points/discove
             "points/query/groups", "points/recommend/groups")
 
 
-def check_search_like(b: dict, name: str, prefix: str, depth: str = ""):
+def check_search_like(b: dict, name: str, prefix: str, depth: str = "", version: tuple = (1, 20)):
     if "limit" in b and b["limit"] is not None:
         usize(b["limit"])
     if "group_size" in b and b["group_size"] is not None:
@@ -189,10 +189,11 @@ def check_search_like(b: dict, name: str, prefix: str, depth: str = ""):
     if name == "points/query":
         pre = b.get("prefetch")
         if pre is not None and not isinstance(pre, (list, dict)):
-            raise Format(f"invalid type: {unexpected(pre)}, expected null, an array or a map")
+            raise Format(f"invalid type: {unexpected(pre)}, expected "
+                         + ("null, an array or a map" if version >= (1, 20) else "null, array or map"))
         for n, p in enumerate(pre if isinstance(pre, list) else [pre] if pre else []):
             if isinstance(p, dict):
-                check_search_like(p, name, prefix, f"{depth}prefetch[{n}].")
+                check_search_like(p, name, prefix, f"{depth}prefetch[{n}].", version=version)
         q = b.get("query")
         if isinstance(q, dict) and "order_by" in q:
             ob = q["order_by"]
@@ -200,7 +201,7 @@ def check_search_like(b: dict, name: str, prefix: str, depth: str = ""):
                 raise Format("Expected some form of vector, id, or a type of query")
 
 
-def check_points_body(where: str, method: str, b, raw_len: int):
+def check_points_body(where: str, method: str, b, raw_len: int, version: tuple = (1, 20)):
     """Format errors of the points APIs; raises Format (reported at the end of the body)."""
     if not isinstance(b, dict):
         return
@@ -209,7 +210,7 @@ def check_points_body(where: str, method: str, b, raw_len: int):
         bodies = b.get("searches") if where.endswith("/batch") and isinstance(b.get("searches"), list) else [b]
         for one in bodies:
             if isinstance(one, dict):
-                check_search_like(one, where.replace("/batch", ""), "")
+                check_search_like(one, where.replace("/batch", ""), "", version=version)
     if where == "points/scroll":
         if "limit" in b and b["limit"] is not None:
             usize(b["limit"])
@@ -355,7 +356,7 @@ USIZE = {"hnsw_config": ("m", "ef_construct", "full_scan_threshold", "max_indexi
          "optimizers_config": ("vacuum_min_vector_number", "default_segment_number", "max_segment_size",
                                "memmap_threshold", "indexing_threshold", "flush_interval_sec")}
 BOOLS = {"hnsw_config": ("on_disk",)}
-SPARSE_DATATYPES = {(1, 18): "`float32`, `uint8`, `float16`", (1, 19): "`float32`, `uint8`, `float16`",
+SPARSE_DATATYPES = {(1, 18): "`float32`, `uint8`, `float16`, `turbo4`", (1, 19): "`float32`, `uint8`, `float16`, `turbo4`",
                     (1, 20): "`float32`, `uint8`, `float16`, `turbo4`, `turbo8`, `turbo16`"}
 
 
@@ -472,12 +473,12 @@ def check_index_body(b: dict):
         raise Format("data did not match any variant of untagged enum PayloadFieldSchema", ["field_schema", None])
 
 
-def index_rules(b: dict) -> list:
+def index_rules(b: dict, version: tuple = (1, 20)) -> list:
     s = b.get("field_schema")
     if not isinstance(s, dict):
         return []
-    if s.get("type") == "text" and _is_int(s.get("min_token_len")) and _is_int(s.get("max_token_len")) and \
-            s["min_token_len"] > s["max_token_len"]:
+    if version >= (1, 19) and s.get("type") == "text" and _is_int(s.get("min_token_len")) and \
+            _is_int(s.get("max_token_len")) and s["min_token_len"] > s["max_token_len"]:
         return ["field_schema.min_token_len: Validation error: min_token_len can't be greater than max_token_len [{}]"]
     if s.get("type") == "integer" and s.get("lookup") is False and s.get("range") is False:
         return ["field_schema.lookup: Validation error: the 'lookup' and 'range' capabilities can't be both "

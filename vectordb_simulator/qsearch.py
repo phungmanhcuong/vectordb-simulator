@@ -130,9 +130,11 @@ class SparseStats:
     def __init__(self):
         self.docs: dict = {}
         self.df: dict = {}
+        self.indexed = 0             # sparse vectors with at least one index ever stored (deletes do not lower it)
 
     def add(self, name: str, vec: Sparse):
         self.docs[name] = self.docs.get(name, 0) + 1
+        self.indexed += bool(vec.indices)
         d = self.df.setdefault(name, {})
         for i in vec.indices:
             d[i] = d.get(i, 0) + 1
