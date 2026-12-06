@@ -129,8 +129,17 @@ class CCollection:
                 "dimension": self.dimension, "tenant": self.tenant, "database": self.database,
                 "log_position": 0, "version": 0}
 
-    def distance(self, a, b) -> float:
-        """In float32 arithmetic, as Chroma computes it (cosine: unit vectors in float32, then 1 - dot)."""
+    def distance(self, a, b, filtered: bool = False) -> float:
+        """In float32 arithmetic, as Chroma computes it. Cosine: through the index, unit vectors then 1 - dot; a
+        filtered query (where, where_document, ids) is answered by brute force, 1 - dot / (|a| |b|) on the vectors as
+        they are (both fitted on every recording: 586 of 592 scenarios, the rest random paging and a 1.5 crash)."""
+        if self.space == "cosine" and filtered:
+            a, b = [f32(x) for x in a], [f32(x) for x in b]
+            s = 0.0
+            for x, y in zip(a, b):
+                s = f32(s + x * y)
+            na, nb = _norm32(a), _norm32(b)
+            return f32(1.0 - f32(s / f32(na * nb))) if na and nb else 1.0
         if self.space == "l2":
             s = 0.0
             for x, y in zip(a, b):
@@ -257,7 +266,7 @@ class Simulator(Persistent):
                     check_types("create", data, raw)
                 return 200, self._create(db, tenant, dbname, data or {})
             if method == "GET":
-                found = sorted(db["collections"].values(), key=lambda c: c.created)
+                found = sorted(db["collections"].values(), key=lambda c: c.id)    # measured: Chroma lists by id
                 for k in ("limit", "offset"):
                     if k in params and not params[k].isdigit():
                         raise invalid(f"Failed to deserialize query string: {k}: invalid digit found in string")
@@ -653,7 +662,9 @@ class Simulator(Persistent):
             q32 = list(Space(len(q), "dot", normalize=False).prepare(q))
             cand = [r for r in c.records.values() if r.embedding is not None and (ids is None or r.id in ids)
                     and pred(r)]
-            scored = sorted(((c.distance(r.embedding, q32), i, r) for i, r in enumerate(cand)), key=lambda x: x[:2])
+            filtered = any(data.get(k) is not None for k in ("where", "where_document", "ids"))
+            scored = sorted(((c.distance(r.embedding, q32, filtered), i, r) for i, r in enumerate(cand)),
+                            key=lambda x: x[:2])
             top = scored[:n]
             out["ids"].append([r.id for _, _, r in top])
             out["distances"].append([short32(d) for d, _, _ in top])

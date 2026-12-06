@@ -54,9 +54,10 @@ def test_chroma_ids_order_and_results_survive_a_restart(tmp_path):
     again = chroma.Simulator(path=tmp_path)
     assert again.request("POST", f"{D}/collections/{a['id']}/query", query) == before
     assert again.request("GET", f"{D}/collections/second")[1]["id"] == b["id"]
-    _, c = again.request("POST", D + "/collections", {"name": "third"})        # made after the restart: listed last
-    names = [x["name"] for x in again.request("GET", D + "/collections")[1]]
-    assert names.index("third") == len(names) - 1 and c["id"] not in (a["id"], b["id"])
+    _, c = again.request("POST", D + "/collections", {"name": "third"})        # made after the restart
+    listed = again.request("GET", D + "/collections")[1]
+    assert [x["id"] for x in listed] == sorted(x["id"] for x in listed)        # Chroma lists by id
+    assert c["id"] not in (a["id"], b["id"]) and {x["name"] for x in listed} == {"first", "second", "third"}
 
 
 def test_a_line_cut_short_by_a_crash_is_ignored(tmp_path):

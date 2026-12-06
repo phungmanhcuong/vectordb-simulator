@@ -77,9 +77,8 @@ Fixes for these are made after the score, with their own new scenario file; the 
 
 - **Creating a collection with array metadata crashes Chroma 1.5** (the connection closes without an answer); the
   simulator creates the collection.
-- **Cosine distances are computed in float32** the way that fits every recorded value best (unit vectors from the
-  float32 reciprocal of the norm, a fused multiply-add sum: 252 of 256 recorded scenarios); one recorded distance still
-  differs in the fifth digit (0.0266 real, 0.026601 simulated; round 3a).
+- **Cosine distances are computed in float32** as Chroma does: unit vectors from the float32 reciprocal of the norm
+  and a fused multiply-add sum through the index; 1 - dot / (|a| |b|) for filtered queries (brute force).
 - **Chroma 1.4 left out one matching record** of a filtered query right after an upsert (1 scenario of 40 in round
   2a); 1.3 and 1.5 return it, as the simulator does.
 - **`/search`** answers 501 on a local Chroma server; the simulator checks the body as Chroma does and answers the
@@ -99,3 +98,27 @@ score was stored: on 1.5 a `$contains` operand must be one scalar, and query emb
 - **Qdrant's gRPC API is not served**, only REST (qdrant-client works with `prefer_grpc=False`, its default).
 - `/telemetry`, `/metrics`, `/cluster` and snapshots of Qdrant, and Chroma's `/openapi.json`, are not simulated.
 - One process per state folder; the server is threaded, requests to one simulator run one at a time.
+
+## What is left, and why it cannot be matched (measured 2026-12-06)
+
+Each remaining difference in the recorded files was checked against the real server again, on fresh collections:
+
+- **Qdrant RRF ties** (two points with the same fused score): real Qdrant 1.20.3 gave two different orders over 12 fresh
+  collections (8 and 4 times). The order of equal fused scores is not fixed on the server, so no answer matches every
+  run; the simulator gives one of them.
+- **Qdrant sparse IDF with hybrid fusion**: the real server answered differently when the same file was recorded twice.
+- **Qdrant MMR at a diversity of exactly 0.5** on a query that equals a stored point: every candidate then scores 0 and
+  real Qdrant breaks the tie in a fixed but undocumented order (12 of 12 runs alike); no float32 variant of the
+  published formula reproduces it. Every other diversity from 0 to 1 matches (measured sweep).
+- **Qdrant's multilingual tokenizer** splits Japanese and Chinese with dictionaries (Lindera, Jieba): `東京都` gives
+  `東京` + `都`, but `渋谷区` stays one word. The simulator cuts CJK text into substrings and cannot know the
+  dictionary's words.
+- **Chroma collection lists are ordered by collection id** (a random UUID; measured: 3 of 3 fresh databases). The
+  simulator orders them the same way, but its ids are its own, so a page (`limit`/`offset`) holds other collections
+  than the page of a recording.
+- **Chroma 1.4, a filtered query right after an upsert**: real 1.4.1 returned three different results over 10 fresh
+  runs; the simulator returns the most frequent one (6 of 10).
+- **Chroma 1.5 crashed** on one request (no response at all); there is no answer to imitate.
+
+Cosine distances of Chroma now follow two paths, both fitted on every recording: through the index (unit vectors, then
+1 - dot) and, for a filtered query, by brute force (1 - dot / (|a| |b|)).
