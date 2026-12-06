@@ -317,6 +317,9 @@ class Simulator:
         if prefix and data.get("limit") == 0:
             raise invalid([f"{prefix}.limit: value 0 invalid, must be 1 or larger"])
         if prefix:
+            sel = ((data.get("params") or {}).get("acorn") or {}).get("max_selectivity")
+            if isinstance(sel, (int, float)) and not 0 <= sel <= 1:
+                raise invalid([f"{prefix}.params.acorn.max_selectivity: value {sel} invalid, must be from 0.0 to 1.0"])
             ov = ((data.get("params") or {}).get("quantization") or {}).get("oversampling")
             if isinstance(ov, (int, float)) and ov < 1:
                 raise invalid([f"{prefix}.params.quantization.oversampling: value {ov} invalid, must be 1.0 or larger"])
@@ -1180,6 +1183,8 @@ class Simulator:
             mmr = query.get("mmr")
             query = query["nearest"]
         if isinstance(query, dict) and ("fusion" in query or "rrf" in query):
+            if not lists:
+                raise wrong("Validation failed: cannot apply Fusion without prefetches")
             ranked = [[(r[0].id, r[1]) for r in found] for found in (lists or [])]
             if "rrf" in query:
                 spec = query["rrf"] or {}

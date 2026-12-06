@@ -201,10 +201,14 @@ def formula(expr, scores: list, payload: dict, defaults: dict, matches, values_o
     def num(key):
         vals = values_of(key)
         v = vals[0] if vals else defaults.get(key)
-        if isinstance(v, bool) or not isinstance(v, (int, float)):
-            raise FormulaError(f"Expected number value for {key} in the payload and/or in the formula defaults. "
-                               "Error: No value found in a payload nor defaults")
-        return float(v)
+        if v is None:
+            why = "No value found in a payload nor defaults"
+        elif isinstance(v, bool) or not isinstance(v, (int, float)):
+            why = "Value is not a number"
+        else:
+            return float(v)
+        raise FormulaError(f"Expected number value for {key} in the payload and/or in the formula defaults. "
+                           f"Error: {why}")
 
     def ev(e):
         if isinstance(e, bool):
