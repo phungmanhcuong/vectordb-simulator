@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 - 2026-12-06
 
 - `Simulator().start()` and `vectordb-simulator serve --kind qdrant|chroma [--version] [--port] [--path]`: the
   simulators behind a real HTTP server. qdrant-client 1.20.0 and chromadb-client 1.5.9 workflows give the results the

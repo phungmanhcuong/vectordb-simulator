@@ -3,11 +3,14 @@
 Vector databases in memory, for tests: no server, no Docker, no network. Every answer is checked against the real
 service it imitates, on three versions of each.
 
-| Front | Versions | Status |
+| Front | Versions | Covers |
 |---|---|---|
-| Qdrant REST API | 1.18, 1.19, 1.20 | in progress: points, payloads, filters, search, query API (recommend, discover, context, fusion, formula, mmr, order_by), groups, facets, distance matrix, sparse and multi vectors, strict mode, request validation |
-| Chroma HTTP API v2 | 1.3, 1.4, 1.5 | in progress: databases, collections (configuration, legacy hnsw: keys, rename), add/upsert/update/delete, get and query with where and where_document, array metadata (1.5), Chroma's parser and validation errors |
-| pgvector | 0.8 on PostgreSQL 15, 16, 17 | planned (in postgres-simulator) |
+| Qdrant REST API | 1.18, 1.19, 1.20 | collections, aliases, points, payloads, filters, search, the query API (recommend, discover, context, fusion, formula, mmr, order_by), groups, facets, distance matrix, sparse and multi vectors, strict mode, Qdrant's request validation and error texts |
+| Chroma HTTP API v2 | 1.3, 1.4, 1.5 | tenants, databases, collections (configuration, legacy hnsw: keys, rename), add/upsert/update/delete (also base64 embeddings), get and query with where and where_document, array metadata (1.5), Chroma's parser and validation errors |
+| pgvector | 0.8.7 on PostgreSQL 15, 16, 17 | in [postgres-simulator](https://github.com/phungmanhcuong/postgres-simulator) 0.4.0 |
+
+Also: a real HTTP server for the official clients, state kept on disk across restarts, and the in-memory core with
+exact and HNSW search.
 
 ## Qdrant
 
@@ -98,7 +101,17 @@ print(best[0].point.id, round(best[0].score, 4))      # 1 0.9939
 
 ## How it is checked
 
-Scenario files (hand-written ones, and hostile ones written by Gemini) are run on real Qdrant 1.18.3, 1.19.2 and
-1.20.3 and on the simulator of each version; every status and body is compared. Each Gemini file was scored once
-before any fix (`first_runs`), then fixed. The tests replay all recordings: `pytest -q`. What does not match is in
-[docs/limits.md](docs/limits.md).
+Scenario files (hand-written ones, and hostile ones written by Gemini) are run on the real servers and on the simulator
+of each version; every status and body is compared. Each Gemini file was scored once before any fix (`first_runs`),
+then fixed; a held-out file per front was scored once on a frozen engine.
+
+| Front | Gemini round files now (per version) | Held-out, scored once on the frozen engine |
+|---|---|---|
+| Qdrant 1.18 / 1.19 / 1.20 | 6 files: 39 to 40 of 40 each | 41 of 50 on each version |
+| Chroma 1.3 / 1.4 / 1.5 | 6 files: 36 to 40 of 37-40 each | 38 of 40 on each version |
+
+The rest of each file is nondeterminism of the real server (recorded twice to tell) or a limit listed in
+[docs/limits.md](docs/limits.md). The tests replay every recording: `pytest -q`.
+
+More: [how it works](docs/how-it-works.md) · [versions](docs/versions.md) · [limits](docs/limits.md) ·
+[comparison with other test doubles](docs/comparison.md) · [changelog](CHANGELOG.md)
