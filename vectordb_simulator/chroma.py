@@ -12,13 +12,13 @@ were asked in. Distances: l2 is the squared euclidean distance, cosine is 1 - co
 from __future__ import annotations
 
 import copy
-import itertools
 import json
 import math
 import re
 import uuid
 
 from .core import Collection, Space, f32, short32
+from .persist import Persistent
 from .qvalidate import unexpected
 
 VERSIONS = ("1.3", "1.4", "1.5")
@@ -69,7 +69,6 @@ def _schema(space: str, h: dict) -> dict:
                      "space": space, "source_key": "#document", "hnsw": dict(hnsw)}}}}}}
 
 
-_COUNTER = itertools.count()
 
 
 class Record:
@@ -80,9 +79,10 @@ class Record:
 
 
 class CCollection:
-    def __init__(self, name: str, database: str, tenant: str, metadata, space: str, hnsw: dict):
-        self.id = str(uuid.uuid4())
-        self.created = next(_COUNTER)
+    def __init__(self, name: str, database: str, tenant: str, metadata, space: str, hnsw: dict, cid: str = "",
+                 created: int = 0):
+        self.id = cid or str(uuid.uuid4())
+        self.created = created
         self.name, self.database, self.tenant, self.metadata = name, database, tenant, metadata
         self.space, self.hnsw = space, hnsw
         self.records: dict[str, Record] = {}            # insertion order = Chroma's offset order
@@ -128,23 +128,28 @@ class CCollection:
         return f32(1.0 - s)
 
 
-class Simulator:
+class Simulator(Persistent):
     VERSIONS = VERSIONS
 
-    def __init__(self, version: str = "1.5"):
+    def __init__(self, version: str = "1.5", path=None, snapshot_every: int = 1000):
+        """version: "1.3", "1.4" or "1.5". path: a folder that keeps the state across restarts (see persist.py);
+        without one the state lives in memory only."""
         version = ".".join(str(version).split(".")[:2])
         if version not in VERSIONS:
             raise ValueError(f"Chroma {version} is not simulated: choose one of {', '.join(VERSIONS)}")
         self.version = version
         self.databases: dict = {("default_tenant", "default_database"): {"id": str(uuid.uuid4()), "collections": {}}}
         self.calls: list = []
+        self._order = 0                                 # creation order of the collections (lists use it)
+        if path is not None:
+            self._open_store(path, snapshot_every)
 
     @property
     def major(self) -> tuple:
         return tuple(int(x) for x in self.version.split("."))
 
     # ---- entry -----------------------------------------------------------------------------------------------
-    def request(self, method: str, path: str, body=None) -> tuple:
+    def _handle(self, method: str, path: str, body=None) -> tuple:
         self.calls.append((method, path))
         if isinstance(body, (bytes, bytearray)):
             body = body.decode()
@@ -259,7 +264,7 @@ class Simulator:
         name = (data or {}).get("name")
         if (tenant, name) in self.databases:
             raise CError(409, "ChromaError", f"Database [{name}] already exists")
-        self.databases[(tenant, name)] = {"id": str(uuid.uuid4()), "collections": {}}
+        self.databases[(tenant, name)] = {"id": self._fresh("uuid"), "collections": {}}
         return 200, {}
 
     def _by_name(self, db: dict, name: str) -> CCollection:
@@ -331,7 +336,8 @@ class Simulator:
             if "hnsw:space" in (metadata or {}):
                 cfg["space"] = metadata["hnsw:space"]
         space = cfg.get("space") or "l2"
-        c = CCollection(name, dbname, tenant, metadata, space, cfg)
+        self._order += 1
+        c = CCollection(name, dbname, tenant, metadata, space, cfg, self._fresh("uuid"), self._order)
         db["collections"][name] = c
         return c.view()
 

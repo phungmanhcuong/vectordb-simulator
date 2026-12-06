@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `Simulator(path=...)` for Qdrant and Chroma: a snapshot and a journal of the requests that change the state, flushed
+  to disk before each answer; reopening restores the state exactly (generated ids and times included), also after a
+  crash in the middle of a write.
+
 - Chroma HTTP API v2 front for 1.3, 1.4 and 1.5, recorded against the real servers: databases, collections with
   configuration and legacy hnsw: metadata, records with ids, embeddings, documents, metadatas and uris, get and query
   with where / where_document, array metadata and $contains on 1.5, float32 distances as Chroma computes them, and

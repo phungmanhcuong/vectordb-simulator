@@ -18,6 +18,7 @@ from json.decoder import scanstring
 
 from . import qfilter, qsearch, qvalidate
 from .core import BadVector, Collection, Space, f32, higher_is_better, short32
+from .persist import Persistent
 
 VERSIONS = ("1.18", "1.19", "1.20")
 DISTANCES = {"Cosine": "cosine", "Dot": "dot", "Euclid": "euclid", "Manhattan": "manhattan"}
@@ -157,7 +158,8 @@ def column(raw: str, path: list) -> str:
 
 # ---- the collection --------------------------------------------------------------------------------------------
 class QCollection:
-    def __init__(self, name: str, config: dict, vectors: dict, unnamed: bool, sparse: dict | None = None):
+    def __init__(self, name: str, config: dict, vectors: dict, unnamed: bool, sparse: dict | None = None,
+                 created: datetime.datetime | None = None):
         self.name, self.config, self.vectors, self.unnamed = name, config, vectors, unnamed
         self.sparse = dict(sparse or {})
         self.spaces: dict = {}
@@ -177,7 +179,7 @@ class QCollection:
         self.op = 0
         self.versions: dict = {}
         self.payload_schema: dict = {}
-        self.created = datetime.datetime.now(datetime.timezone.utc)
+        self.created = created or datetime.datetime.now(datetime.timezone.utc)
 
     def remember(self, point):
         """The keyword values an index has seen (they outlive the point, as in Qdrant's index)."""
@@ -192,12 +194,14 @@ class QCollection:
         return self.op
 
 
-class Simulator:
+class Simulator(Persistent):
     """Qdrant in memory. `request()` answers in the process."""
 
     VERSIONS = VERSIONS
 
-    def __init__(self, version: str = "1.20"):
+    def __init__(self, version: str = "1.20", path=None, snapshot_every: int = 1000):
+        """version: "1.18", "1.19" or "1.20". path: a folder that keeps the state across restarts (see persist.py);
+        without one the state lives in memory only."""
         version = ".".join(str(version).lstrip("v").split(".")[:2])
         if version not in VERSIONS:
             raise ValueError(f"Qdrant {version} is not simulated: choose one of {', '.join(VERSIONS)}")
@@ -205,13 +209,15 @@ class Simulator:
         self.collections: dict[str, QCollection] = {}
         self.aliases: dict[str, str] = {}
         self.calls: list = []
+        if path is not None:
+            self._open_store(path, snapshot_every)
 
     @property
     def major(self) -> tuple:
         return tuple(int(x) for x in self.version.split("."))
 
     # ---- entry -----------------------------------------------------------------------------------------------
-    def request(self, method: str, path: str, body=None) -> tuple:
+    def _handle(self, method: str, path: str, body=None) -> tuple:
         started = time.perf_counter()
         self.calls.append((method, path))
         if isinstance(body, (bytes, bytearray)):
@@ -532,7 +538,7 @@ class Simulator:
             raise wrong(f"Dense and sparse vector names must be unique - duplicate found with '{dup}'")
         if data.get("sparse_vectors") and not cfg:
             unnamed = False
-        c = QCollection(name, data, cfg, unnamed, data.get("sparse_vectors"))
+        c = QCollection(name, data, cfg, unnamed, data.get("sparse_vectors"), self._fresh("now"))
         self.collections[name] = c
         return 200, True
 

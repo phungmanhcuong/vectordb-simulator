@@ -43,6 +43,25 @@ status, body = sim.request("POST", f"{D}/collections/{col['id']}/query",
 print(status, body["ids"], body["distances"])         # 200 [['a']] [[0.0049628615]]
 ```
 
+## Keeping the state on disk
+
+Give a folder and the simulator keeps its state across restarts:
+
+```python
+from vectordb_simulator.qdrant import Simulator
+
+sim = Simulator(path="./qdrant-data")     # the same for vectordb_simulator.chroma.Simulator
+sim.request("PUT", "/collections/docs", {"vectors": {"size": 3, "distance": "Cosine"}})
+# ... the process stops, even without sim.close() ...
+sim = Simulator(path="./qdrant-data")     # the collection and its points are back
+```
+
+Every request that may change the state is written to a journal (and flushed to disk) before its answer is returned;
+a snapshot of the whole state is written every `snapshot_every` requests (default 1000) and on `close()`. Reopening
+loads the snapshot and replays the journal; a line cut short by a crash is ignored. Ids and times the simulator made
+up are kept with each request, so a reopened simulator answers exactly like one that never stopped (tested against a
+twin kept in memory, reopening at random points). One process at a time may use a folder.
+
 ## The core
 
 ```python
