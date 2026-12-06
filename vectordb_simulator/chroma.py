@@ -14,10 +14,12 @@ from __future__ import annotations
 import copy
 import itertools
 import json
+import math
 import re
 import uuid
 
-from .core import Collection, Space, dot, l2sq, norm, short32
+from .core import Collection, Space, f32, short32
+from .qvalidate import unexpected
 
 VERSIONS = ("1.3", "1.4", "1.5")
 NAME_RE = re.compile(r"[a-zA-Z0-9](?:[a-zA-Z0-9._-]{1,510})[a-zA-Z0-9]")
@@ -51,8 +53,8 @@ def _hnsw(space: str, cfg: dict) -> dict:
 def _schema(space: str, h: dict) -> dict:
     """The schema Chroma 1.3-1.5 shows for a collection (num_threads is the server's CPU count: 8 where recorded)."""
     hnsw = {"ef_construction": h["ef_construction"], "max_neighbors": h["max_neighbors"], "ef_search": h["ef_search"],
-            "num_threads": 8, "batch_size": 100, "sync_threshold": h["sync_threshold"],
-            "resize_factor": h["resize_factor"]}
+            "num_threads": h.get("num_threads", 8), "batch_size": h.get("batch_size", 100),
+            "sync_threshold": h["sync_threshold"], "resize_factor": h["resize_factor"]}
     return {"defaults": {
         "string": {"fts_index": {"enabled": False, "config": {}}, "string_inverted_index": {"enabled": True, "config": {}}},
         "float_list": {"vector_index": {"enabled": False, "config": {"space": space, "hnsw": dict(hnsw)}}},
@@ -89,19 +91,27 @@ class CCollection:
 
     def view(self) -> dict:
         h = _hnsw(self.space, self.hnsw)
+        full = {**h, **{k: self.hnsw[k] for k in ("num_threads", "batch_size") if k in self.hnsw}}
         return {"id": self.id, "name": self.name,
                 "configuration_json": {"hnsw": h, "spann": None, "embedding_function": None},
-                "schema": _schema(self.space, h), "metadata": copy.deepcopy(self.metadata),
+                "schema": _schema(self.space, full), "metadata": copy.deepcopy(self.metadata),
                 "dimension": self.dimension, "tenant": self.tenant, "database": self.database,
                 "log_position": 0, "version": 0}
 
     def distance(self, a, b) -> float:
+        """In float32 arithmetic, as Chroma computes it (cosine: unit vectors in float32, then 1 - dot)."""
         if self.space == "l2":
-            return l2sq(a, b)
-        if self.space == "ip":
-            return 1.0 - dot(a, b)
-        na, nb = norm(a), norm(b)
-        return 1.0 - (dot(a, b) / (na * nb) if na and nb else 0.0)
+            s = 0.0
+            for x, y in zip(a, b):
+                d = f32(x - y)
+                s = f32(s + f32(d * d))
+            return s
+        if self.space == "cosine":
+            a, b = _unit32(a), _unit32(b)
+        s = 0.0
+        for x, y in zip(a, b):
+            s = f32(s + f32(x * y))
+        return f32(1.0 - s)
 
 
 class Simulator:
@@ -130,11 +140,13 @@ class Simulator:
                 data = json.loads(raw) if raw.strip() else None
             except ValueError as e:
                 raise unparsable(f"{e.msg} at line {e.lineno} column {e.colno}") from None
-            return self._route(method.upper(), path.split("?")[0], data, raw)
+            return self._route(method.upper(), path, data, raw)
         except CError as e:
             return e.status, {"error": e.error, "message": e.message}
 
-    def _route(self, method: str, path: str, data, raw: str):
+    def _route(self, method: str, full_path: str, data, raw: str):
+        path, _, query = full_path.partition("?")
+        params = dict(x.partition("=")[::2] for x in query.split("&") if x)
         m = re.fullmatch(r"/api/v2/tenants/([^/]+)/databases", path)
         if m and method == "POST":
             return self._create_db(m.group(1), data)
@@ -150,12 +162,18 @@ class Simulator:
                 self._db(tenant, dbname)
                 del self.databases[(tenant, dbname)]
                 return 200, {}
+        if rest == "collections" and method == "GET" and (tenant, dbname) not in self.databases:
+            return 200, []                             # recorded: listing a missing database is an empty list
         db = self._db(tenant, dbname)
         if rest == "collections":
             if method == "POST":
                 return 200, self._create(db, tenant, dbname, data or {})
             if method == "GET":
-                return 200, [c.view() for c in sorted(db["collections"].values(), key=lambda c: c.created)]
+                found = sorted(db["collections"].values(), key=lambda c: c.created)
+                off = int(params.get("offset", 0) or 0)
+                lim = params.get("limit")
+                found = found[off:] if lim is None else found[off:off + int(lim)]
+                return 200, [c.view() for c in found]
         if rest == "collections_count" and method == "GET":
             return 200, len(db["collections"])
         parts = rest.split("/")
@@ -173,6 +191,7 @@ class Simulator:
                 return 200, self._modify(db, self._by_id(db, key), data or {})
         c = self._by_id(db, key)
         if (method, action) == ("POST", "search"):
+            self._check_search(data if isinstance(data, dict) else {}, raw)
             raise CError(501, "ChromaError", "Error executing plan: Not implemented: Search operation is not implemented "
                                              "for local executor")
         handler = {("POST", "add"): self._add, ("POST", "upsert"): self._upsert, ("POST", "update"): self._update,
@@ -183,6 +202,19 @@ class Simulator:
         return handler(c, data if isinstance(data, dict) else {}, raw)
 
     # ---- databases and collections ----------------------------------------------------------------------------
+    RANKS = ("$abs", "$div", "$exp", "$knn", "$log", "$max", "$min", "$mul", "$sub", "$sum", "$val")
+
+    def _check_search(self, data: dict, raw: str):
+        if "searches" not in data:
+            raise unparsable("missing field `searches`" + _end(raw))
+        for n, s in enumerate(data.get("searches") or []):
+            rank = s.get("rank") if isinstance(s, dict) else None
+            for op in (rank if isinstance(rank, dict) else {}):
+                if op not in self.RANKS:
+                    raise unparsable(f"searches[{n}].rank: unknown variant `{op}`, expected one of "
+                                     + ", ".join(f"`{r}`" for r in self.RANKS)
+                                     + f" at line 1 column {_value_start(raw, ['searches', n, 'rank'], op)}")
+
     def _db(self, tenant: str, name: str) -> dict:
         db = self.databases.get((tenant, name))
         if db is None:
@@ -213,10 +245,15 @@ class Simulator:
         raise missing(f"Collection [{cid}] does not exist.")
 
     @staticmethod
-    def _check_name(name):
-        if not isinstance(name, str) or not NAME_RE.fullmatch(name) or ".." in name:
-            raise invalid("Validation error: name: Expected a name containing 3-512 characters from [a-zA-Z0-9._-], "
+    def _check_name(name, field: str = "name"):
+        if not isinstance(name, str) or not NAME_RE.fullmatch(name):
+            raise invalid(f"Validation error: {field}: Expected a name containing 3-512 characters from [a-zA-Z0-9._-], "
                           f"starting and ending with a character in [a-zA-Z0-9]. Got: {name}")
+        if ".." in name:
+            raise invalid(f"Validation error: {field}: Expected a name that does not contains two consecutive periods "
+                          f"(..). Got {name}")
+        if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", name) and all(int(x) <= 255 for x in name.split(".")):
+            raise invalid(f"Validation error: {field}: Expected a name that is not a valid ip address. Got {name}")
 
     def _create(self, db: dict, tenant: str, dbname: str, data: dict) -> dict:
         name = data.get("name")
@@ -226,25 +263,43 @@ class Simulator:
                 return db["collections"][name].view()
             raise CError(409, "ChromaError", f"Collection [{name}] already exists")
         metadata = data.get("metadata")
+        if metadata == {}:
+            raise invalid("Validation error: metadata: Metadata cannot be empty")
+        given = isinstance(data.get("configuration"), dict) and data["configuration"].get("hnsw") is not None
         cfg = ((data.get("configuration") or {}).get("hnsw") or {}) if isinstance(data.get("configuration"), dict) else {}
         cfg = dict(cfg)
         if "space" in cfg and cfg["space"] not in SPACES:
             raise unparsable(f"configuration.hnsw.space: unknown variant `{cfg['space']}`, expected one of `l2`, "
                              f"`cosine`, `ip` at line 1 column {_value_end(raw_body(data), ['configuration', 'hnsw', 'space'])}")
         legacy = {"hnsw:construction_ef": "ef_construction", "hnsw:search_ef": "ef_search", "hnsw:M": "max_neighbors",
-                  "hnsw:sync_threshold": "sync_threshold", "hnsw:resize_factor": "resize_factor"}
-        for k, field in legacy.items():
-            if k in (metadata or {}) and field not in cfg:
-                cfg[field] = metadata[k]
-        space = cfg.get("space") or (metadata or {}).get("hnsw:space") or "l2"
+                  "hnsw:sync_threshold": "sync_threshold", "hnsw:resize_factor": "resize_factor",
+                  "hnsw:batch_size": "batch_size", "hnsw:num_threads": "num_threads"}
+        if not given:                                  # the legacy keys count only without a configuration
+            hk = {k: v for k, v in (metadata or {}).items() if k.startswith("hnsw:")}
+            ints = ("hnsw:construction_ef", "hnsw:search_ef", "hnsw:M", "hnsw:batch_size", "hnsw:num_threads",
+                    "hnsw:sync_threshold")
+            bad = (hk.get("hnsw:space", "l2") not in SPACES
+                   or any(k not in ints + ("hnsw:space", "hnsw:resize_factor") for k in hk)
+                   or any(k in hk and not (isinstance(hk[k], int) and not isinstance(hk[k], bool)) for k in ints)
+                   or ("hnsw:resize_factor" in hk and not isinstance(hk["hnsw:resize_factor"], (int, float))))
+            if bad:
+                raise invalid("Failed to parse hnsw parameters from segment metadata")
+            for k, field in legacy.items():
+                if k in (metadata or {}):
+                    cfg[field] = metadata[k]
+            if "hnsw:space" in (metadata or {}):
+                cfg["space"] = metadata["hnsw:space"]
+        space = cfg.get("space") or "l2"
         c = CCollection(name, dbname, tenant, metadata, space, cfg)
         db["collections"][name] = c
         return c.view()
 
     def _modify(self, db: dict, c: CCollection, data: dict) -> dict:
         new = data.get("new_name")
+        if data.get("new_metadata") == {}:
+            raise invalid("Validation error: new_metadata: Metadata cannot be empty")
         if new is not None and new != c.name:
-            self._check_name(new)
+            self._check_name(new, "new_name")
             if new in db["collections"]:
                 raise CError(500, "InternalError", "Database error: error returned from database: (code: 2067) UNIQUE "
                                                    "constraint failed: collections.name, collections.database_id")
@@ -255,28 +310,55 @@ class Simulator:
             c.metadata = data["new_metadata"]
         hnsw = ((data.get("new_configuration") or {}).get("hnsw") or {}) \
             if isinstance(data.get("new_configuration"), dict) else {}
-        for k in ("ef_search", "num_threads", "batch_size", "sync_threshold", "resize_factor"):
+        mutable = ("ef_search", "max_neighbors", "num_threads", "resize_factor", "sync_threshold", "batch_size")
+        for k in hnsw:
+            if k not in mutable:
+                raise unparsable(f"new_configuration.hnsw.{k}: unknown field `{k}`, expected one of "
+                                 + ", ".join(f"`{m}`" for m in mutable)
+                                 + f" at line 1 column {_value_start(raw_body(data), ['new_configuration', 'hnsw'], k)}")
+        for k in mutable:
             if k in hnsw:
                 c.hnsw[k] = hnsw[k]
         return {}
 
     # ---- writing records ----------------------------------------------------------------------------------------
-    def _columns(self, data: dict, raw: str, need_embeddings: bool) -> list:
+    def _columns(self, data: dict, raw: str, need_embeddings: bool, nulls: bool = True,
+                 kind: str = "MetadataValue") -> list:
         ids = data.get("ids")
         if ids is None:
             raise unparsable("missing field `ids`" + _end(raw))
+        for i, x in enumerate(ids):
+            if not isinstance(x, str):
+                raise unparsable(f"ids[{i}]: invalid type: {unexpected(x)}, expected a string at line 1 column "
+                                 f"{_value_end(raw, ['ids', i])}")
         n = len(ids)
         cols = {k: data.get(k) for k in ("embeddings", "documents", "metadatas", "uris")}
+        for i, d in enumerate(cols["documents"] or []):
+            if d is not None and not isinstance(d, str):
+                raise unparsable(f"documents[{i}]: invalid type: {unexpected(d)}, expected a string at line 1 column "
+                                 f"{_value_end(raw, ['documents', i])}")
+        emb = cols["embeddings"]
+        if emb is not None and not (isinstance(emb, list) and all(
+                isinstance(row, list) and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in row)
+                for row in emb)):
+            raise unparsable("embeddings: data did not match any variant of untagged enum EmbeddingsPayload at line 1 "
+                             f"column {_meta_column(raw, ['embeddings'])}")
         if need_embeddings and cols["embeddings"] is None and "embeddings" not in data:
             raise unparsable("missing field `embeddings`" + _end(raw))
         for k, v in cols.items():
             if v is not None and len(v) != n:
                 raise invalid("Inconsistent number of IDs, embeddings, documents, URIs and metadatas")
         for i, md in enumerate(cols["metadatas"] or []):
+            if md is not None and not isinstance(md, dict):
+                raise unparsable(f"metadatas[{i}]: invalid type: {unexpected(md)}, expected a map at line 1 column "
+                                 f"{_value_end(raw, ['metadatas', i])}")
             for key, val in (md or {}).items():
-                if not self._metadata_value_ok(val):
+                if not self._metadata_value_ok(val) or (val is None and not nulls):
                     raise unparsable(f"metadatas[{i}].{key}: data did not match any variant of untagged enum "
-                                     f"MetadataValue at line 1 column {_meta_column(raw, ['metadatas', i, key])}")
+                                     f"{kind} at line 1 column {_meta_column(raw, ['metadatas', i, key])}")
+        for i, md in enumerate(cols["metadatas"] or []):
+            if isinstance(md, dict) and any(k == "" or k.startswith("$") for k in md):
+                raise invalid(f"Validation error: metadatas: Invalid metadata at index {i}")
         if cols["metadatas"] is not None:                # empty arrays are not kept
             cols["metadatas"] = [None if md is None else ({k: v for k, v in md.items() if v != []} or None)
                                  for md in cols["metadatas"]]
@@ -292,6 +374,11 @@ class Simulator:
         return False
 
     def _check_dim(self, c: CCollection, rows: list):
+        if any(emb is not None and len(emb) == 0 for _, emb, *_ in rows):
+            raise invalid("Validation error: embeddings: Each embedding must have at least 1 dimension")
+        sizes = {len(emb) for _, emb, *_ in rows if emb is not None}
+        if len(sizes) > 1:
+            raise invalid("Inconsistent dimensions in provided embeddings")
         for _, emb, *_ in rows:
             if emb is None:
                 continue
@@ -328,7 +415,7 @@ class Simulator:
             old.metadata = merged or None
 
     def _add(self, c: CCollection, data: dict, raw: str):
-        rows = self._columns(data, raw, True)
+        rows = self._columns(data, raw, True, nulls=False)   # add takes no null values (update uses them to delete)
         self._check_dim(c, rows)
         self._set_dim(c, rows)
         self._check_dim(c, rows)                       # a batch that disagrees with its own first row
@@ -350,7 +437,7 @@ class Simulator:
         return 200, {}
 
     def _update(self, c: CCollection, data: dict, raw: str):
-        rows = self._columns(data, raw, False)
+        rows = self._columns(data, raw, False, kind="UpdateMetadataValue" if self.major < (1, 5) else "MetadataValue")
         self._check_dim(c, rows)
         for rid, emb, doc, md, uri in rows:
             old = c.records.get(rid)
@@ -361,7 +448,12 @@ class Simulator:
     def _delete(self, c: CCollection, data: dict, raw: str):
         ids, where, wdoc = data.get("ids"), data.get("where"), data.get("where_document")
         pred = self._predicate(where, wdoc)
-        gone = [r.id for r in c.records.values() if (ids is None or r.id in ids) and pred(r)]
+        if ids == [] and where is None and wdoc is None:
+            raise invalid("Validation error: ids, where: Either ids or where must be specified")
+        if ids is None and where is None and wdoc is None:
+            gone = []                                  # recorded: a delete that selects nothing deletes nothing
+        else:
+            gone = [r.id for r in c.records.values() if (ids is None or r.id in ids) and pred(r)]
         for rid in gone:
             del c.records[rid]
             if c.core is not None:
@@ -378,12 +470,29 @@ class Simulator:
         return lambda r: w(r.metadata or {}) and d(r.document)
 
     @staticmethod
-    def _shown(rec: Record, col: str):
+    def _shown(rec: Record, col: str, c: "CCollection" = None):
         if col == "embeddings":
-            return [short32(x) for x in rec.embedding] if rec.embedding is not None else None
-        return {"documents": rec.document, "metadatas": copy.deepcopy(rec.metadata), "uris": rec.uri}[col]
+            if rec.embedding is None:
+                return None
+            if c is not None and c.space == "cosine":   # kept as unit vector and norm: back in float32 arithmetic
+                n = f32(math.sqrt(sum(v * v for v in rec.embedding)))
+                return [short32(f32(f32(v / n) * n)) if n else v for v in rec.embedding]
+            return [short32(x) for x in rec.embedding]
+        if col == "metadatas":                         # Chroma keeps the uri inside the metadata
+            if rec.metadata:
+                return copy.deepcopy(rec.metadata)
+            return {} if rec.uri is not None else None
+        return {"documents": rec.document, "uris": rec.uri}[col]
+
+    @staticmethod
+    def _check_include(data: dict, raw: str):
+        for i, x in enumerate(data.get("include") or []):
+            if x not in ("distances", "documents", "embeddings", "metadatas", "uris"):
+                raise unparsable(f"include[{i}]: unknown variant `{x}`, expected one of `distances`, `documents`, "
+                                 f"`embeddings`, `metadatas`, `uris` at line 1 column {_value_end(raw, ['include', i])}")
 
     def _get(self, c: CCollection, data: dict, raw: str):
+        self._check_include(data, raw)
         include = data.get("include", ["documents", "metadatas"])
         pred = self._predicate(data.get("where"), data.get("where_document"))
         ids = data.get("ids")
@@ -392,15 +501,20 @@ class Simulator:
         rows = rows[off:] if data.get("limit") is None else rows[off:off + data["limit"]]
         out = {"ids": [r.id for r in rows]}
         for col in ("embeddings", "documents", "uris", "metadatas"):
-            out[col] = [self._shown(r, col) for r in rows] if col in include else None
+            out[col] = [self._shown(r, col, c) for r in rows] if col in include else None
         out["include"] = include
         return 200, out
 
     def _query(self, c: CCollection, data: dict, raw: str):
         if "query_embeddings" not in data:
             raise unparsable("missing field `query_embeddings`" + _end(raw))
+        self._check_include(data, raw)
         include = data.get("include", ["documents", "metadatas", "distances"])
         n = data.get("n_results", 10)
+        if not (isinstance(n, int) and not isinstance(n, bool)) or n < 0:
+            what = f"invalid value: integer `{n}`" if isinstance(n, int) and not isinstance(n, bool) else \
+                f"invalid type: {unexpected(n)}"
+            raise unparsable(f"n_results: {what}, expected u32 at line 1 column {_value_end(raw, ['n_results'])}")
         pred = self._predicate(data.get("where"), data.get("where_document"))
         ids = data.get("ids")
         if ids is not None and any(i not in c.records for i in ids):
@@ -419,7 +533,7 @@ class Simulator:
             out["ids"].append([r.id for _, _, r in top])
             out["distances"].append([short32(d) for d, _, _ in top])
             for col in ("embeddings", "documents", "uris", "metadatas"):
-                out[col].append([self._shown(r, col) for _, _, r in top])
+                out[col].append([self._shown(r, col, c) for _, _, r in top])
         for col in ("embeddings", "documents", "uris", "metadatas", "distances"):
             if col not in include:
                 out[col] = None
@@ -431,6 +545,21 @@ def _value_end(raw: str, path: list) -> int:
     from .qdrant import value_end
     end = value_end(raw, path)
     return end if end is not None else len(raw)
+
+
+def _unit32(v) -> list:
+    n = f32(math.sqrt(sum(f32(x * x) for x in v)))
+    return [f32(x / n) for x in v] if n else list(v)
+
+
+def _value_start(raw: str, path: list, key: str) -> int:
+    """1-based column just after a key's name inside the object at path (serde reports unknown fields there)."""
+    from .qdrant import value_start
+    start = value_start(raw, path)
+    if start is None:
+        return len(raw)
+    i = raw.find(json.dumps(key), start)
+    return i + len(json.dumps(key)) if i >= 0 else len(raw)
 
 
 def _meta_column(raw: str, path: list) -> int:

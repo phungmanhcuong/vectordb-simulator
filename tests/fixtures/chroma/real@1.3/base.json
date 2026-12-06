@@ -133,8 +133,8 @@
       }
      },
      "metadata": {
-      "b": "x",
-      "a": 1
+      "a": 1,
+      "b": "x"
      },
      "dimension": null,
      "tenant": "default_tenant",
@@ -147,6 +147,280 @@
     "method": "GET",
     "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/docs",
     "body": null,
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       },
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       }
+      }
+     },
+     "metadata": {
+      "a": 1,
+      "b": "x"
+     },
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": null,
+    "status": 200,
+    "response": [
+     {
+      "id": "<uuid-1>",
+      "name": "docs",
+      "configuration_json": {
+       "hnsw": {
+        "space": "l2",
+        "ef_construction": 100,
+        "ef_search": 100,
+        "max_neighbors": 16,
+        "resize_factor": 1.2,
+        "sync_threshold": 1000
+       },
+       "spann": null,
+       "embedding_function": null
+      },
+      "schema": {
+       "defaults": {
+        "string": {
+         "fts_index": {
+          "enabled": false,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": true,
+          "config": {}
+         }
+        },
+        "float_list": {
+         "vector_index": {
+          "enabled": false,
+          "config": {
+           "space": "l2",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        },
+        "sparse_vector": {
+         "sparse_vector_index": {
+          "enabled": false,
+          "config": {
+           "embedding_function": {
+            "type": "unknown"
+           },
+           "bm25": false
+          }
+         }
+        },
+        "int": {
+         "int_inverted_index": {
+          "enabled": true,
+          "config": {}
+         }
+        },
+        "float": {
+         "float_inverted_index": {
+          "enabled": true,
+          "config": {}
+         }
+        },
+        "bool": {
+         "bool_inverted_index": {
+          "enabled": true,
+          "config": {}
+         }
+        }
+       },
+       "keys": {
+        "#document": {
+         "string": {
+          "fts_index": {
+           "enabled": true,
+           "config": {}
+          },
+          "string_inverted_index": {
+           "enabled": false,
+           "config": {}
+          }
+         }
+        },
+        "#embedding": {
+         "float_list": {
+          "vector_index": {
+           "enabled": true,
+           "config": {
+            "space": "l2",
+            "source_key": "#document",
+            "hnsw": {
+             "ef_construction": 100,
+             "max_neighbors": 16,
+             "ef_search": 100,
+             "num_threads": 8,
+             "batch_size": 100,
+             "sync_threshold": 1000,
+             "resize_factor": 1.2
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "metadata": {
+       "b": "x",
+       "a": 1
+      },
+      "dimension": null,
+      "tenant": "default_tenant",
+      "database": "${db}",
+      "log_position": 0,
+      "version": 0
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count",
+    "body": null,
+    "status": 200,
+    "response": 1
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    },
+    "status": 409,
+    "response": {
+     "error": "ChromaError",
+     "message": "Collection [docs] already exists"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs",
+     "get_or_create": true
+    },
     "status": 200,
     "response": {
      "id": "<uuid-1>",
@@ -260,280 +534,6 @@
      "metadata": {
       "a": 1,
       "b": "x"
-     },
-     "dimension": null,
-     "tenant": "default_tenant",
-     "database": "${db}",
-     "log_position": 0,
-     "version": 0
-    }
-   },
-   {
-    "method": "GET",
-    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
-    "body": null,
-    "status": 200,
-    "response": [
-     {
-      "id": "<uuid-1>",
-      "name": "docs",
-      "configuration_json": {
-       "hnsw": {
-        "space": "l2",
-        "ef_construction": 100,
-        "ef_search": 100,
-        "max_neighbors": 16,
-        "resize_factor": 1.2,
-        "sync_threshold": 1000
-       },
-       "spann": null,
-       "embedding_function": null
-      },
-      "schema": {
-       "defaults": {
-        "string": {
-         "fts_index": {
-          "enabled": false,
-          "config": {}
-         },
-         "string_inverted_index": {
-          "enabled": true,
-          "config": {}
-         }
-        },
-        "float_list": {
-         "vector_index": {
-          "enabled": false,
-          "config": {
-           "space": "l2",
-           "hnsw": {
-            "ef_construction": 100,
-            "max_neighbors": 16,
-            "ef_search": 100,
-            "num_threads": 8,
-            "batch_size": 100,
-            "sync_threshold": 1000,
-            "resize_factor": 1.2
-           }
-          }
-         }
-        },
-        "sparse_vector": {
-         "sparse_vector_index": {
-          "enabled": false,
-          "config": {
-           "embedding_function": {
-            "type": "unknown"
-           },
-           "bm25": false
-          }
-         }
-        },
-        "int": {
-         "int_inverted_index": {
-          "enabled": true,
-          "config": {}
-         }
-        },
-        "float": {
-         "float_inverted_index": {
-          "enabled": true,
-          "config": {}
-         }
-        },
-        "bool": {
-         "bool_inverted_index": {
-          "enabled": true,
-          "config": {}
-         }
-        }
-       },
-       "keys": {
-        "#embedding": {
-         "float_list": {
-          "vector_index": {
-           "enabled": true,
-           "config": {
-            "space": "l2",
-            "source_key": "#document",
-            "hnsw": {
-             "ef_construction": 100,
-             "max_neighbors": 16,
-             "ef_search": 100,
-             "num_threads": 8,
-             "batch_size": 100,
-             "sync_threshold": 1000,
-             "resize_factor": 1.2
-            }
-           }
-          }
-         }
-        },
-        "#document": {
-         "string": {
-          "fts_index": {
-           "enabled": true,
-           "config": {}
-          },
-          "string_inverted_index": {
-           "enabled": false,
-           "config": {}
-          }
-         }
-        }
-       }
-      },
-      "metadata": {
-       "a": 1,
-       "b": "x"
-      },
-      "dimension": null,
-      "tenant": "default_tenant",
-      "database": "${db}",
-      "log_position": 0,
-      "version": 0
-     }
-    ]
-   },
-   {
-    "method": "GET",
-    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count",
-    "body": null,
-    "status": 200,
-    "response": 1
-   },
-   {
-    "method": "POST",
-    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
-    "body": {
-     "name": "docs"
-    },
-    "status": 409,
-    "response": {
-     "error": "ChromaError",
-     "message": "Collection [docs] already exists"
-    }
-   },
-   {
-    "method": "POST",
-    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
-    "body": {
-     "name": "docs",
-     "get_or_create": true
-    },
-    "status": 200,
-    "response": {
-     "id": "<uuid-1>",
-     "name": "docs",
-     "configuration_json": {
-      "hnsw": {
-       "space": "l2",
-       "ef_construction": 100,
-       "ef_search": 100,
-       "max_neighbors": 16,
-       "resize_factor": 1.2,
-       "sync_threshold": 1000
-      },
-      "spann": null,
-      "embedding_function": null
-     },
-     "schema": {
-      "defaults": {
-       "string": {
-        "fts_index": {
-         "enabled": false,
-         "config": {}
-        },
-        "string_inverted_index": {
-         "enabled": true,
-         "config": {}
-        }
-       },
-       "float_list": {
-        "vector_index": {
-         "enabled": false,
-         "config": {
-          "space": "l2",
-          "hnsw": {
-           "ef_construction": 100,
-           "max_neighbors": 16,
-           "ef_search": 100,
-           "num_threads": 8,
-           "batch_size": 100,
-           "sync_threshold": 1000,
-           "resize_factor": 1.2
-          }
-         }
-        }
-       },
-       "sparse_vector": {
-        "sparse_vector_index": {
-         "enabled": false,
-         "config": {
-          "embedding_function": {
-           "type": "unknown"
-          },
-          "bm25": false
-         }
-        }
-       },
-       "int": {
-        "int_inverted_index": {
-         "enabled": true,
-         "config": {}
-        }
-       },
-       "float": {
-        "float_inverted_index": {
-         "enabled": true,
-         "config": {}
-        }
-       },
-       "bool": {
-        "bool_inverted_index": {
-         "enabled": true,
-         "config": {}
-        }
-       }
-      },
-      "keys": {
-       "#embedding": {
-        "float_list": {
-         "vector_index": {
-          "enabled": true,
-          "config": {
-           "space": "l2",
-           "source_key": "#document",
-           "hnsw": {
-            "ef_construction": 100,
-            "max_neighbors": 16,
-            "ef_search": 100,
-            "num_threads": 8,
-            "batch_size": 100,
-            "sync_threshold": 1000,
-            "resize_factor": 1.2
-           }
-          }
-         }
-        }
-       },
-       "#document": {
-        "string": {
-         "fts_index": {
-          "enabled": true,
-          "config": {}
-         },
-         "string_inverted_index": {
-          "enabled": false,
-          "config": {}
-         }
-        }
-       }
-      }
-     },
-     "metadata": {
-      "b": "x",
-      "a": 1
      },
      "dimension": null,
      "tenant": "default_tenant",
@@ -1126,18 +1126,6 @@
        }
       },
       "keys": {
-       "#document": {
-        "string": {
-         "fts_index": {
-          "enabled": true,
-          "config": {}
-         },
-         "string_inverted_index": {
-          "enabled": false,
-          "config": {}
-         }
-        }
-       },
        "#embedding": {
         "float_list": {
          "vector_index": {
@@ -1155,6 +1143,18 @@
             "resize_factor": 1.2
            }
           }
+         }
+        }
+       },
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
          }
         }
        }
@@ -1259,8 +1259,8 @@
      "uris": null,
      "metadatas": [
       {
-       "n": 1,
        "tags": "x",
+       "n": 1,
        "color": "red"
       },
       {
@@ -1308,13 +1308,13 @@
      "metadatas": [
       {
        "color": "red",
-       "tags": "x",
-       "n": 1
+       "n": 1,
+       "tags": "x"
       },
       {
-       "color": "blue",
+       "n": 3,
        "ok": true,
-       "n": 3
+       "color": "blue"
       }
      ],
      "include": [
@@ -1348,8 +1348,8 @@
        "n": 2
       },
       {
-       "n": 3,
        "color": "blue",
+       "n": 3,
        "ok": true
       }
      ],
@@ -1408,22 +1408,22 @@
      "uris": null,
      "metadatas": [
       {
-       "tags": "x",
        "color": "red",
+       "tags": "x",
        "n": 1
       },
       {
-       "n": 2,
-       "color": "green"
+       "color": "green",
+       "n": 2
       },
       {
+       "ok": true,
        "n": 3,
-       "color": "blue",
-       "ok": true
+       "color": "blue"
       },
       {
-       "color": "blue",
-       "n": 4.5
+       "n": 4.5,
+       "color": "blue"
       }
      ],
      "include": [
@@ -1680,7 +1680,7 @@
       [
        "a",
        "b",
-       "d"
+       "c"
       ]
      ],
      "embeddings": null,
@@ -1688,15 +1688,15 @@
       [
        "red apple pie",
        "green apple",
-       "deep blue sea"
+       "blue sky"
       ]
      ],
      "uris": null,
      "metadatas": [
       [
        {
-        "tags": "x",
         "n": 1,
+        "tags": "x",
         "color": "red"
        },
        {
@@ -1704,7 +1704,8 @@
         "n": 2
        },
        {
-        "n": 4.5,
+        "n": 3,
+        "ok": true,
         "color": "blue"
        }
       ]
@@ -1884,21 +1885,21 @@
       [
        {
         "color": "red",
-        "n": 1,
-        "tags": "x"
+        "tags": "x",
+        "n": 1
        },
        {
-        "color": "green",
-        "n": 2
+        "n": 2,
+        "color": "green"
        },
        {
         "ok": true,
-        "color": "blue",
-        "n": 3
+        "n": 3,
+        "color": "blue"
        },
        {
-        "n": 4.5,
-        "color": "blue"
+        "color": "blue",
+        "n": 4.5
        }
       ]
      ],
@@ -3314,8 +3315,8 @@
      "metadatas": [
       {
        "n": 1,
-       "tags": "x",
-       "color": "pink"
+       "color": "pink",
+       "tags": "x"
       }
      ],
      "include": [
@@ -3851,6 +3852,18 @@
        }
       },
       "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
        "#embedding": {
         "float_list": {
          "vector_index": {
@@ -3868,18 +3881,6 @@
             "resize_factor": 1.2
            }
           }
-         }
-        }
-       },
-       "#document": {
-        "string": {
-         "fts_index": {
-          "enabled": true,
-          "config": {}
-         },
-         "string_inverted_index": {
-          "enabled": false,
-          "config": {}
          }
         }
        }
@@ -4072,13 +4073,13 @@
      "uris": null,
      "metadatas": [
       {
+       "color": "blue",
        "n": 3,
-       "ok": true,
-       "color": "blue"
+       "ok": true
       },
       {
-       "color": "blue",
-       "n": 4.5
+       "n": 4.5,
+       "color": "blue"
       }
      ],
      "include": [

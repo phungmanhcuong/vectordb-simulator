@@ -11,6 +11,12 @@ FLOORS = {
     ("1.3", "probe_c1.json"): 1.0,
     ("1.4", "probe_c1.json"): 1.0,
     ("1.5", "probe_c1.json"): 1.0,
+    ("1.3", "gemini_r1a.json"): 0.97,
+    ("1.3", "gemini_r1b.json"): 0.87,
+    ("1.4", "gemini_r1a.json"): 0.97,
+    ("1.4", "gemini_r1b.json"): 0.87,
+    ("1.5", "gemini_r1a.json"): 0.97,
+    ("1.5", "gemini_r1b.json"): 0.87,
 }
 
 

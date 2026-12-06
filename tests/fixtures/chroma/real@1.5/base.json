@@ -133,8 +133,8 @@
       }
      },
      "metadata": {
-      "b": "x",
-      "a": 1
+      "a": 1,
+      "b": "x"
      },
      "dimension": null,
      "tenant": "default_tenant",
@@ -349,18 +349,6 @@
         }
        },
        "keys": {
-        "#document": {
-         "string": {
-          "fts_index": {
-           "enabled": true,
-           "config": {}
-          },
-          "string_inverted_index": {
-           "enabled": false,
-           "config": {}
-          }
-         }
-        },
         "#embedding": {
          "float_list": {
           "vector_index": {
@@ -378,6 +366,18 @@
              "resize_factor": 1.2
             }
            }
+          }
+         }
+        },
+        "#document": {
+         "string": {
+          "fts_index": {
+           "enabled": true,
+           "config": {}
+          },
+          "string_inverted_index": {
+           "enabled": false,
+           "config": {}
           }
          }
         }
@@ -497,6 +497,18 @@
        }
       },
       "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
        "#embedding": {
         "float_list": {
          "vector_index": {
@@ -516,24 +528,12 @@
           }
          }
         }
-       },
-       "#document": {
-        "string": {
-         "fts_index": {
-          "enabled": true,
-          "config": {}
-         },
-         "string_inverted_index": {
-          "enabled": false,
-          "config": {}
-         }
-        }
        }
       }
      },
      "metadata": {
-      "a": 1,
-      "b": "x"
+      "b": "x",
+      "a": 1
      },
      "dimension": null,
      "tenant": "default_tenant",
@@ -830,6 +830,18 @@
        }
       },
       "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
        "#embedding": {
         "float_list": {
          "vector_index": {
@@ -847,18 +859,6 @@
             "resize_factor": 1.2
            }
           }
-         }
-        }
-       },
-       "#document": {
-        "string": {
-         "fts_index": {
-          "enabled": true,
-          "config": {}
-         },
-         "string_inverted_index": {
-          "enabled": false,
-          "config": {}
          }
         }
        }
@@ -1259,8 +1259,8 @@
      "uris": null,
      "metadatas": [
       {
-       "n": 1,
        "tags": "x",
+       "n": 1,
        "color": "red"
       },
       {
@@ -1269,12 +1269,12 @@
       },
       {
        "ok": true,
-       "n": 3,
-       "color": "blue"
+       "color": "blue",
+       "n": 3
       },
       {
-       "n": 4.5,
-       "color": "blue"
+       "color": "blue",
+       "n": 4.5
       }
      ],
      "include": [
@@ -1307,14 +1307,14 @@
      "uris": null,
      "metadatas": [
       {
-       "color": "red",
        "tags": "x",
-       "n": 1
+       "n": 1,
+       "color": "red"
       },
       {
-       "ok": true,
        "color": "blue",
-       "n": 3
+       "n": 3,
+       "ok": true
       }
      ],
      "include": [
@@ -1344,13 +1344,13 @@
      "uris": null,
      "metadatas": [
       {
-       "n": 2,
-       "color": "green"
+       "color": "green",
+       "n": 2
       },
       {
+       "ok": true,
        "n": 3,
-       "color": "blue",
-       "ok": true
+       "color": "blue"
       }
      ],
      "include": [
@@ -1418,8 +1418,8 @@
       },
       {
        "color": "blue",
-       "n": 3,
-       "ok": true
+       "ok": true,
+       "n": 3
       },
       {
        "n": 4.5,
@@ -1557,18 +1557,6 @@
        }
       },
       "keys": {
-       "#document": {
-        "string": {
-         "fts_index": {
-          "enabled": true,
-          "config": {}
-         },
-         "string_inverted_index": {
-          "enabled": false,
-          "config": {}
-         }
-        }
-       },
        "#embedding": {
         "float_list": {
          "vector_index": {
@@ -1586,6 +1574,18 @@
             "resize_factor": 1.2
            }
           }
+         }
+        }
+       },
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
          }
         }
        }
@@ -1680,7 +1680,7 @@
       [
        "a",
        "b",
-       "d"
+       "c"
       ]
      ],
      "embeddings": null,
@@ -1688,24 +1688,25 @@
       [
        "red apple pie",
        "green apple",
-       "deep blue sea"
+       "blue sky"
       ]
      ],
      "uris": null,
      "metadatas": [
       [
        {
+        "n": 1,
         "color": "red",
-        "tags": "x",
-        "n": 1
+        "tags": "x"
        },
        {
         "n": 2,
         "color": "green"
        },
        {
-        "n": 4.5,
-        "color": "blue"
+        "color": "blue",
+        "n": 3,
+        "ok": true
        }
       ]
      ],
@@ -1884,12 +1885,12 @@
       [
        {
         "tags": "x",
-        "n": 1,
-        "color": "red"
+        "color": "red",
+        "n": 1
        },
        {
-        "n": 2,
-        "color": "green"
+        "color": "green",
+        "n": 2
        },
        {
         "n": 3,
@@ -1897,8 +1898,8 @@
         "color": "blue"
        },
        {
-        "n": 4.5,
-        "color": "blue"
+        "color": "blue",
+        "n": 4.5
        }
       ]
      ],
@@ -2855,18 +2856,6 @@
        }
       },
       "keys": {
-       "#document": {
-        "string": {
-         "fts_index": {
-          "enabled": true,
-          "config": {}
-         },
-         "string_inverted_index": {
-          "enabled": false,
-          "config": {}
-         }
-        }
-       },
        "#embedding": {
         "float_list": {
          "vector_index": {
@@ -2884,6 +2873,18 @@
             "resize_factor": 1.2
            }
           }
+         }
+        }
+       },
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
          }
         }
        }
@@ -3169,18 +3170,6 @@
        }
       },
       "keys": {
-       "#document": {
-        "string": {
-         "fts_index": {
-          "enabled": true,
-          "config": {}
-         },
-         "string_inverted_index": {
-          "enabled": false,
-          "config": {}
-         }
-        }
-       },
        "#embedding": {
         "float_list": {
          "vector_index": {
@@ -3198,6 +3187,18 @@
             "resize_factor": 1.2
            }
           }
+         }
+        }
+       },
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
          }
         }
        }
@@ -3313,9 +3314,9 @@
      "uris": null,
      "metadatas": [
       {
-       "n": 1,
        "color": "pink",
-       "tags": "x"
+       "tags": "x",
+       "n": 1
       }
      ],
      "include": [
@@ -3392,8 +3393,8 @@
      "metadatas": [
       {
        "tags": "x",
-       "color": "pink",
-       "n": 1
+       "n": 1,
+       "color": "pink"
       },
       null
      ],
@@ -3554,18 +3555,6 @@
        }
       },
       "keys": {
-       "#document": {
-        "string": {
-         "fts_index": {
-          "enabled": true,
-          "config": {}
-         },
-         "string_inverted_index": {
-          "enabled": false,
-          "config": {}
-         }
-        }
-       },
        "#embedding": {
         "float_list": {
          "vector_index": {
@@ -3583,6 +3572,18 @@
             "resize_factor": 1.2
            }
           }
+         }
+        }
+       },
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
          }
         }
        }
@@ -4076,9 +4077,9 @@
      "uris": null,
      "metadatas": [
       {
-       "color": "blue",
        "n": 3,
-       "ok": true
+       "ok": true,
+       "color": "blue"
       },
       {
        "n": 4.5,

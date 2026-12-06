@@ -27,18 +27,28 @@ def _eq(a, b) -> bool:
     return type(a) is type(b) and a == b
 
 
+def _kind(v) -> str:
+    return "bool" if isinstance(v, bool) else type(v).__name__
+
+
 def _cmp(op: str, have, want) -> bool:
     if not (_num(have) and _num(want)):
         return False
+    if isinstance(have, int) and isinstance(want, float):
+        want = int(want)                               # recorded: an integer value is compared with the bound cut to int
     return {"$gt": have > want, "$gte": have >= want, "$lt": have < want, "$lte": have <= want}[op]
 
 
 def compile_where(w: Any, version: tuple = (1, 5)) -> Callable[[dict], bool]:
-    if not w:
+    if w is None:
         return lambda md: True
+    if not w:
+        raise _invalid()
     if not isinstance(w, dict) or len(w) != 1:
         raise _invalid()
     (key, cond), = w.items()
+    if key.startswith("$") and key not in ("$and", "$or"):
+        raise _invalid()
     if key in ("$and", "$or"):
         parts = [compile_where(x, version) for x in cond]
         return (lambda md: all(p(md) for p in parts)) if key == "$and" else (lambda md: any(p(md) for p in parts))
@@ -48,6 +58,14 @@ def compile_where(w: Any, version: tuple = (1, 5)) -> Callable[[dict], bool]:
         raise _invalid()
     (op, val), = cond.items()
     if op in ("$contains", "$not_contains") and version < (1, 5) and not isinstance(val, str):
+        raise _invalid()
+    if op in ("$in", "$nin") and (not isinstance(val, list) or not val or len({_kind(x) for x in val}) > 1):
+        raise _invalid()
+    if op in ("$gt", "$gte", "$lt", "$lte") and not _num(val):
+        raise _invalid()
+    if op in ("$eq", "$ne") and not (isinstance(val, (str, bool)) or _num(val)):
+        raise _invalid()
+    if op not in ("$eq", "$ne", "$gt", "$gte", "$lt", "$lte", "$in", "$nin", "$contains", "$not_contains"):
         raise _invalid()
 
     def pred(md: dict) -> bool:
@@ -64,35 +82,67 @@ def compile_where(w: Any, version: tuple = (1, 5)) -> Callable[[dict], bool]:
             return not any(_eq(have, x) for x in val)
         if op in ("$gt", "$gte", "$lt", "$lte"):
             return _cmp(op, have, val)
-        if op in ("$contains", "$not_contains"):            # membership in an array value (1.5)
-            hit = isinstance(have, list) and any(_eq(x, val) for x in have)
+        if op in ("$contains", "$not_contains"):            # membership in an array value (1.5), type-strict
+            hit = isinstance(have, list) and any(type(x) is type(val) and x == val for x in have)
             return hit if op == "$contains" else not hit
         raise _invalid()
     return pred
 
 
 def compile_document(w: Any) -> Callable[[Any], bool]:
-    if not w:
+    if w is None:
         return lambda doc: True
     if not isinstance(w, dict) or len(w) != 1:
-        raise _invalid()
+        raise _invalid_document()
     (op, val), = w.items()
+    if op in ("$contains", "$not_contains", "$regex", "$not_regex") and not isinstance(val, str):
+        raise _invalid_document()
     if op in ("$and", "$or"):
-        parts = [compile_document(x) for x in val]
+        if not isinstance(val, list):
+            raise _invalid_document()
+        parts = [compile_document(x) for x in val]          # an empty $or matches nothing, an empty $and everything
         return (lambda d: all(p(d) for p in parts)) if op == "$and" else (lambda d: any(p(d) for p in parts))
     if op == "$contains":
         return lambda d: isinstance(d, str) and val in d
     if op == "$not_contains":
         return lambda d: not (isinstance(d, str) and val in d)
+    if op in ("$regex", "$not_regex"):
+        rx = _compile(val)
     if op == "$regex":
-        rx = re.compile(val)
         return lambda d: isinstance(d, str) and rx.search(d) is not None
     if op == "$not_regex":
-        rx = re.compile(val)
         return lambda d: not (isinstance(d, str) and rx.search(d) is not None)
-    raise _invalid()
+    raise _invalid_document()
 
 
 def _invalid():
     from .chroma import invalid
     return invalid("Invalid where clause")
+
+
+def _invalid_document():
+    from .chroma import invalid
+    return invalid("Invalid where document clause")
+
+
+def _compile(pattern: str):
+    """Python's regex, with the error Chroma's Rust regex crate gives for a pattern it cannot read."""
+    from .chroma import invalid
+    m = re.search(r"\\[1-9]", pattern)
+    if m:                                              # the Rust regex crate has no backreferences
+        raise invalid(f"Regex syntax errror: regex parse error:\n    {pattern}\n    {' ' * m.start()}^^\n"
+                      "error: backreferences are not supported")
+    m = re.search(r"\(\?<?[=!]", pattern)
+    if m:
+        width = 4 if pattern[m.start() + 2] == "<" else 3
+        raise invalid(f"Regex syntax errror: regex parse error:\n    {pattern}\n    {' ' * m.start()}{'^' * width}\n"
+                      "error: look-around, including look-ahead and look-behind, is not supported")
+    try:
+        return re.compile(pattern)
+    except re.error as e:
+        from .chroma import invalid
+        what = {"unterminated character set": "unclosed character class", "missing ), unterminated subpattern":
+                "unclosed group", "nothing to repeat": "repetition operator missing expression"}
+        msg = next((v for k, v in what.items() if str(e.msg).startswith(k)), str(e.msg))
+        pos = e.pos or 0
+        raise invalid(f"Regex syntax errror: regex parse error:\n    {pattern}\n    {' ' * pos}^\nerror: {msg}") from None
