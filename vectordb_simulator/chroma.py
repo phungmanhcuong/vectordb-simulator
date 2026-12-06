@@ -156,7 +156,7 @@ class Simulator:
         tenant, dbname, rest = m.group(1), m.group(2), m.group(3) or ""
         if not rest:
             if method == "GET":
-                db = self._db(tenant, dbname)
+                db = self._db(tenant, dbname, sure=True)
                 return 200, {"id": db["id"], "name": dbname, "tenant": tenant}
             if method == "DELETE":
                 self._db(tenant, dbname)
@@ -169,6 +169,8 @@ class Simulator:
         db = self._db(tenant, dbname)
         if rest == "collections":
             if method == "POST":
+                if not isinstance(data, dict):
+                    check_types("create", data, raw)
                 return 200, self._create(db, tenant, dbname, data or {})
             if method == "GET":
                 found = sorted(db["collections"].values(), key=lambda c: c.created)
@@ -190,7 +192,13 @@ class Simulator:
                 del db["collections"][c.name]
                 return 200, {}
             if method == "PUT":
+                check_types("modify", data, raw)
                 return 200, self._modify(db, self._by_id(db, key), data or {})
+        if method in ("PUT", "POST"):
+            kind = {"add": "records", "upsert": "records", "update": "records", "get": "get", "query": "query",
+                    "delete": "delete", "": "modify"}.get(action)
+            if kind:
+                check_types(kind, data, raw)
         c = self._by_id(db, key)
         if (method, action) == ("POST", "search"):
             self._check_search(data if isinstance(data, dict) else {}, raw)
@@ -217,10 +225,10 @@ class Simulator:
                                      + ", ".join(f"`{r}`" for r in self.RANKS)
                                      + f" at line 1 column {_value_start(raw, ['searches', n, 'rank'], op)}")
 
-    def _db(self, tenant: str, name: str) -> dict:
+    def _db(self, tenant: str, name: str, sure: bool = False) -> dict:
         db = self.databases.get((tenant, name))
         if db is None:
-            raise missing(f"Database [{name}] not found")
+            raise missing(f"Database [{name}] not found" + (". Are you sure it exists?" if sure else ""))
         return db
 
     def _create_db(self, tenant: str, data) -> tuple:
@@ -258,6 +266,7 @@ class Simulator:
             raise invalid(f"Validation error: {field}: Expected a name that is not a valid ip address. Got {name}")
 
     def _create(self, db: dict, tenant: str, dbname: str, data: dict) -> dict:
+        check_types("create", data, raw_body(data))
         name = data.get("name")
         self._check_name(name)
         if name in db["collections"]:
@@ -554,6 +563,70 @@ def _value_end(raw: str, path: list) -> int:
     from .qdrant import value_end
     end = value_end(raw, path)
     return end if end is not None else len(raw)
+
+
+# the typed fields of each request body, in declaration order (serde reports the first one that does not fit)
+FIELDS = {
+    "create": (("name", "string"), ("configuration", "map"), ("metadata", "map"), ("get_or_create", "bool")),
+    "records": (("ids", "strings"), ("embeddings", "embeddings"), ("documents", "nstrings"), ("uris", "nstrings"),
+                ("metadatas", "nmaps")),
+    "get": (("ids", "strings"), ("limit", "u32"), ("offset", "u32"),
+            ("include", "seq")),
+    "query": (("ids", "strings"), ("query_embeddings", "vectors"),
+              ("n_results", "u32"), ("include", "seq")),
+    "delete": (("ids", "strings"), ("where", "map"), ("where_document", "map")),
+    "modify": (("new_name", "string"), ("new_metadata", "map"), ("new_configuration", "map")),
+}
+EXPECT = {"string": "a string", "map": "a map", "bool": "a boolean", "u32": "u32", "seq": "a sequence",
+          "strings": "a sequence", "nstrings": "a sequence", "nmaps": "a sequence", "vectors": "a sequence"}
+
+
+def check_types(kind: str, data, raw: str):
+    """serde's answer for a wrongly typed field: "<path>: invalid type|value: ..., expected ... at line 1 column N",
+    N being where the bad value ends."""
+    if data is None:
+        return
+    if not isinstance(data, dict):
+        first = FIELDS[kind][0][1]
+        got = data[0] if isinstance(data, list) and data else data
+        where = "[0]" if isinstance(data, list) else ""
+        raise unparsable(f"{where + ': ' if where else ''}invalid type: {unexpected(got)}, expected "
+                         f"{EXPECT.get(first, 'a sequence') if where else 'a map'} at line 1 column "
+                         f"{_value_end(raw, [0]) if where else len(raw)}")
+    for name, typ in FIELDS[kind]:
+        if name not in data or data[name] is None:
+            continue
+        v = data[name]
+
+        def bad(path, value, expected):
+            what = (f"invalid value: integer `{value}`" if isinstance(value, int) and not isinstance(value, bool)
+                    and expected == "u32" else f"invalid type: {unexpected(value)}")
+            end = _value_end(raw, path)
+            raise unparsable(f"{_path_text(path)}: {what}, expected {expected} at line 1 column {end}")
+        if typ == "string" and not isinstance(v, str):
+            bad([name], v, "a string")
+        if typ == "map" and not isinstance(v, dict):
+            bad([name], v, "a map")
+        if typ == "bool" and not isinstance(v, bool):
+            bad([name], v, "a boolean")
+        if typ == "u32" and not (isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 2 ** 32):
+            bad([name], v, "u32")
+        if typ in ("seq", "strings", "nstrings", "nmaps", "vectors") and not isinstance(v, list):
+            bad([name], v, "a sequence")
+        if typ == "vectors":
+            for i, row in enumerate(v):
+                if not isinstance(row, list):
+                    bad([name, i], row, "a sequence")
+                for j, x in enumerate(row):
+                    if isinstance(x, bool) or not isinstance(x, (int, float)):
+                        bad([name, i, j], x, "f32")
+
+
+def _path_text(path: list) -> str:
+    out = ""
+    for part in path:
+        out += f"[{part}]" if isinstance(part, int) else (("." if out else "") + part)
+    return out
 
 
 def _unit32(v) -> list:
