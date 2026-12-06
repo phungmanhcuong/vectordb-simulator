@@ -109,7 +109,7 @@ def cleanup_qdrant(send, names: dict):
 
 
 VOLATILE = {"time", "created_at"}
-SCORE_KEYS = {"score"}
+SCORE_KEYS = {"score", "scores"}
 
 
 def mask(record: dict) -> dict:
@@ -163,7 +163,7 @@ def _groups(hits):
     return out
 
 
-def same_hits(a: list, b: list, limit: int, offset: int, ties: dict | None = None) -> bool:
+def same_hits(a: list, b: list, limit: int, offset: int, ties: dict | None = None, free_cut: bool = False) -> bool:
     """Equal scores come back in any order on real Qdrant (points are spread over segments searched in parallel),
     and which members of a tie survive the limit or the offset is random too. So: the same score sequence; inside a
     tie group the same points in any order; a group cut by the offset (the first) or the limit (the last) may hold
@@ -178,6 +178,8 @@ def same_hits(a: list, b: list, limit: int, offset: int, ties: dict | None = Non
         if not cut:
             if sorted(map(_canon, x)) != sorted(map(_canon, y)):
                 return False
+            continue
+        if free_cut:                       # no wider search exists (distance matrix): a cut tie may hold any point
             continue
         allowed = {_canon(i) for i in (ties or {}).get(_score_key(x[0].get("score")), [h.get("id") for h in x])}
         mine = {_canon(h.get("id")): h for h in x}
@@ -203,12 +205,40 @@ def _groups_in_order(resp):
     return resp
 
 
+def _matrix_rows(resp):
+    """{a: [{"id": b, "score": s}]} for a distance matrix answer (pairs or offsets), or None."""
+    r = resp.get("result") if isinstance(resp, dict) else None
+    if not isinstance(r, dict):
+        return None
+    if isinstance(r.get("pairs"), list):
+        pairs = [(x.get("a"), x.get("b"), x.get("score")) for x in r["pairs"]]
+    elif isinstance(r.get("offsets_row"), list) and isinstance(r.get("ids"), list):
+        ids = r["ids"]
+        try:
+            pairs = [(ids[i], ids[j], s) for i, j, s in zip(r["offsets_row"], r["offsets_col"], r["scores"])]
+        except (IndexError, TypeError):
+            return None
+    else:
+        return None
+    rows: dict = {}
+    for a, b, s in pairs:
+        rows.setdefault(_canon(a), []).append({"id": b, "score": s})
+    return rows
+
+
 def same_response(a, b, body, ties=None) -> bool:
     if a == b:
         return True
     a, b = _groups_in_order(a), _groups_in_order(b)
     if a == b:
         return True
+    ma, mb = _matrix_rows(a), _matrix_rows(b)
+    if ma is not None and mb is not None:
+        limit = int((body or {}).get("limit", 3) or 3)
+        extra_a = {k: v for k, v in a["result"].items() if k not in ("pairs", "offsets_row", "offsets_col", "scores")}
+        extra_b = {k: v for k, v in b["result"].items() if k not in ("pairs", "offsets_row", "offsets_col", "scores")}
+        return extra_a == extra_b and set(ma) == set(mb) and all(
+            same_hits(ma[k], mb[k], limit, 0, free_cut=True) for k in ma)
     la, lb = _hit_lists(a), _hit_lists(b)
     if not la or len(la) != len(lb) or not isinstance(b, dict):
         return False

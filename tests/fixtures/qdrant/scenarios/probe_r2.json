@@ -1,0 +1,753 @@
+[
+ {
+  "name": "probe_facets",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "red",
+        "n": 3,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "ts": "2024-01-01T00:00:00Z",
+        "loc": {
+         "lat": 52.5,
+         "lon": 13.4
+        }
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "red",
+        "n": 1,
+        "tags": [
+         "b"
+        ],
+        "ts": "2024-01-02T00:00:00Z"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "blue",
+        "n": 2,
+        "tags": [
+         "c"
+        ]
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "color": "green",
+        "n": 5
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+       ],
+       "payload": {
+        "color": "red",
+        "n": 4,
+        "tags": [
+         "a"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "color"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "color",
+     "field_schema": "keyword"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "color"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "color",
+     "limit": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "color",
+     "exact": true,
+     "filter": {
+      "must": [
+       {
+        "key": "n",
+        "range": {
+         "gte": 2
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "tags",
+     "field_schema": "keyword"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tags"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "n",
+     "field_schema": "integer"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "n"
+    }
+   }
+  ]
+ },
+ {
+  "name": "probe_matrix",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "red",
+        "n": 3,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "ts": "2024-01-01T00:00:00Z",
+        "loc": {
+         "lat": 52.5,
+         "lon": 13.4
+        }
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "red",
+        "n": 1,
+        "tags": [
+         "b"
+        ],
+        "ts": "2024-01-02T00:00:00Z"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "blue",
+        "n": 2,
+        "tags": [
+         "c"
+        ]
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "color": "green",
+        "n": 5
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+       ],
+       "payload": {
+        "color": "red",
+        "n": 4,
+        "tags": [
+         "a"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 5,
+     "limit": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/offsets",
+    "body": {
+     "sample": 5,
+     "limit": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 3,
+     "limit": 1,
+     "filter": {
+      "must": [
+       {
+        "key": "color",
+        "match": {
+         "value": "red"
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "probe_formula",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "red",
+        "n": 3,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "ts": "2024-01-01T00:00:00Z",
+        "loc": {
+         "lat": 52.5,
+         "lon": 13.4
+        }
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "red",
+        "n": 1,
+        "tags": [
+         "b"
+        ],
+        "ts": "2024-01-02T00:00:00Z"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "blue",
+        "n": 2,
+        "tags": [
+         "c"
+        ]
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "color": "green",
+        "n": 5
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+       ],
+       "payload": {
+        "color": "red",
+        "n": 4,
+        "tags": [
+         "a"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0,
+       0
+      ],
+      "limit": 5
+     },
+     "query": {
+      "formula": {
+       "sum": [
+        "$score",
+        {
+         "mult": [
+          0.1,
+          "n"
+         ]
+        }
+       ]
+      }
+     },
+     "limit": 5
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0,
+       0
+      ],
+      "limit": 5
+     },
+     "query": {
+      "formula": {
+       "sum": [
+        "$score",
+        {
+         "mult": [
+          0.5,
+          {
+           "key": "color",
+           "match": {
+            "value": "red"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "limit": 5
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0,
+       0
+      ],
+      "limit": 5
+     },
+     "query": {
+      "formula": {
+       "mult": [
+        "$score",
+        "missing"
+       ]
+      },
+      "defaults": {
+       "missing": 2
+      }
+     },
+     "limit": 5
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0,
+       0
+      ],
+      "limit": 5
+     },
+     "query": {
+      "formula": {
+       "mult": [
+        "$score",
+        "missing"
+       ]
+      }
+     },
+     "limit": 5
+    }
+   }
+  ]
+ },
+ {
+  "name": "probe_mmr_rrf_k",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "red",
+        "n": 3,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "ts": "2024-01-01T00:00:00Z",
+        "loc": {
+         "lat": 52.5,
+         "lon": 13.4
+        }
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.1,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "red",
+        "n": 1,
+        "tags": [
+         "b"
+        ],
+        "ts": "2024-01-02T00:00:00Z"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "color": "blue",
+        "n": 2,
+        "tags": [
+         "c"
+        ]
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "color": "green",
+        "n": 5
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+       ],
+       "payload": {
+        "color": "red",
+        "n": 4,
+        "tags": [
+         "a"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "nearest": [
+       1,
+       0,
+       0,
+       0
+      ],
+      "mmr": {
+       "diversity": 0.5,
+       "candidates_limit": 5
+      }
+     },
+     "limit": 3
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": [
+      {
+       "query": [
+        1,
+        0,
+        0,
+        0
+       ],
+       "limit": 5
+      },
+      {
+       "query": [
+        0,
+        1,
+        0,
+        0
+       ],
+       "limit": 5
+      }
+     ],
+     "query": {
+      "rrf": {
+       "k": 10
+      }
+     },
+     "limit": 5
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": [
+      {
+       "query": [
+        1,
+        0,
+        0,
+        0
+       ],
+       "limit": 5
+      },
+      {
+       "query": [
+        0,
+        1,
+        0,
+        0
+       ],
+       "limit": 5
+      }
+     ],
+     "query": {
+      "fusion": "rrf"
+     },
+     "limit": 5
+    }
+   }
+  ]
+ }
+]

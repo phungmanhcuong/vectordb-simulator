@@ -163,3 +163,102 @@ def dbsf(lists: list) -> dict:
             v = 0.5 if sd == 0 else (s - (mean - 3 * sd)) / (6 * sd)
             out[pid] = out.get(pid, 0.0) + v
     return out
+
+
+def rrf_k(lists: list, k: int) -> dict:
+    out: dict = {}
+    for ranked in lists:
+        for rank, (pid, _) in enumerate(ranked):
+            out[pid] = out.get(pid, 0.0) + 1.0 / (k + rank)
+    return out
+
+
+class FormulaError(Exception):
+    pass
+
+
+def formula(expr, score: float, payload: dict, defaults: dict, matches, values_of, parse_datetime) -> float:
+    """Qdrant's formula query, evaluated for one point. `matches(condition)` tells whether a filter condition holds;
+    `values_of(key)` gives the payload values at a key."""
+    def num(key):
+        vals = values_of(key)
+        v = vals[0] if vals else defaults.get(key)
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            raise FormulaError(f"Expected number value for {key} in the payload and/or in the formula defaults. "
+                               "Error: No value found in a payload nor defaults")
+        return float(v)
+
+    def ev(e):
+        if isinstance(e, bool):
+            return 1.0 if e else 0.0
+        if isinstance(e, (int, float)):
+            return float(e)
+        if isinstance(e, str):
+            if e == "$score" or e.startswith("$score["):
+                return score
+            return num(e)
+        if not isinstance(e, dict):
+            raise FormulaError("bad expression")
+        if "sum" in e:
+            return sum(ev(x) for x in e["sum"])
+        if "mult" in e:
+            out = 1.0
+            for x in e["mult"]:
+                out *= ev(x)
+            return out
+        if "neg" in e:
+            return -ev(e["neg"])
+        if "abs" in e:
+            return abs(ev(e["abs"]))
+        if "div" in e:
+            d = e["div"]
+            right = ev(d["right"])
+            if right == 0:
+                return float(d.get("by_zero_default", 0.0)) if d.get("by_zero_default") is not None else math.inf
+            return ev(d["left"]) / right
+        if "pow" in e:
+            return ev(e["pow"]["base"]) ** ev(e["pow"]["exponent"])
+        if "sqrt" in e:
+            return math.sqrt(ev(e["sqrt"]))
+        if "log10" in e:
+            return math.log10(ev(e["log10"]))
+        if "ln" in e:
+            return math.log(ev(e["ln"]))
+        if "exp" in e:
+            return math.exp(ev(e["exp"]))
+        if "datetime" in e:
+            return parse_datetime(e["datetime"]) / 1_000_000
+        if "datetime_key" in e:
+            vals = values_of(e["datetime_key"])
+            us = parse_datetime(vals[0]) if vals else None
+            if us is None:
+                raise FormulaError(f"Expected datetime value for {e['datetime_key']}")
+            return us / 1_000_000
+        for kind in ("lin_decay", "exp_decay", "gauss_decay"):
+            if kind in e:
+                d = e[kind]
+                x = ev(d["x"])
+                target = ev(d.get("target", 0.0)) if d.get("target") is not None else 0.0
+                scale = float(d.get("scale", 1.0) or 1.0)
+                mid = float(d.get("midpoint", 0.5) or 0.5)
+                dist = abs(x - target)
+                if kind == "lin_decay":
+                    return max(0.0, -(1 - mid) / scale * dist + 1)
+                if kind == "exp_decay":
+                    return math.exp(math.log(mid) / scale * dist)
+                return math.exp(math.log(mid) / (scale * scale) * dist * dist)
+        if "geo_distance" in e:
+            g = e["geo_distance"]
+            vals = values_of(g["to"])
+            p = vals[0] if vals else None
+            if not isinstance(p, dict):
+                raise FormulaError(f"Expected geo point for {g['to']}")
+            o = g["origin"]
+            r = 6371088.0
+            p1, p2 = math.radians(o["lat"]), math.radians(p["lat"])
+            dp, dl = p2 - p1, math.radians(p["lon"] - o["lon"])
+            a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+            return 2 * r * math.asin(min(1.0, math.sqrt(a)))
+        return 1.0 if matches(e) else 0.0
+
+    return ev(expr)

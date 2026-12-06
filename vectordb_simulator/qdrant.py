@@ -264,7 +264,9 @@ class Simulator:
             ("POST", "points/recommend/batch"): self._recommend_batch,
             ("POST", "points/discover"): self._discover_endpoint, ("POST", "points/discover/batch"): self._discover_batch,
             ("POST", "points/search/groups"): self._search_groups, ("POST", "points/query/groups"): self._query_groups,
-            ("POST", "points/recommend/groups"): self._recommend_groups,
+            ("POST", "points/recommend/groups"): self._recommend_groups, ("POST", "facet"): self._facet,
+            ("POST", "points/search/matrix/pairs"): self._matrix_pairs,
+            ("POST", "points/search/matrix/offsets"): self._matrix_offsets,
         }.get((method, "/".join(rest)))
         if handler is not None:
             return 200, handler(name, data or {}, params, raw)
@@ -978,13 +980,34 @@ class Simulator:
         using, lookup = q.get("using"), q.get("lookup_from")
         if isinstance(query, dict) and "nearest" in query:
             query = query["nearest"]
-        if isinstance(query, dict) and "fusion" in query:
-            fused = (qsearch.rrf if query["fusion"] == "rrf" else qsearch.dbsf)(
-                [[(r[0].id, r[1]) for r in found] for found in (lists or [])])
+        if isinstance(query, dict) and ("fusion" in query or "rrf" in query):
+            ranked = [[(r[0].id, r[1]) for r in found] for found in (lists or [])]
+            if "rrf" in query:
+                fused = qsearch.rrf_k(ranked, int((query["rrf"] or {}).get("k", 2)))
+            else:
+                fused = (qsearch.rrf if query["fusion"] == "rrf" else qsearch.dbsf)(ranked)
             byid = {p.id: p for p in candidates or []}
             scored = {pid: (s, s) for pid, s in fused.items()}
             return [(p, s, None) for p, s in self._rank(c, None, None, q, candidates=[byid[i] for i in scored],
                                                          scorer=lambda p: scored[p.id], limit=limit)]
+        if isinstance(query, dict) and "formula" in query:
+            prior = {r[0].id: r[1] for found in (lists or []) for r in found}
+            defaults = query.get("defaults") or {}
+
+            def scorer(p):
+                pred = None
+
+                def matches(cond):
+                    nonlocal pred
+                    return qfilter.compile_filter({"must": [cond]}, c.payload_schema, self.major)(p)
+                try:
+                    s = qsearch.formula(query["formula"], prior.get(p.id, 0.0), p.payload, defaults, matches,
+                                        lambda k: qfilter.values(p.payload, k), qfilter.parse_datetime)
+                except qsearch.FormulaError as e:
+                    raise wrong(str(e)) from None
+                return s, s
+            return [(p, s, None) for p, s in self._rank(c, None, None, q, candidates=candidates or [],
+                                                         scorer=scorer, limit=limit)]
         if query is None:
             if candidates is not None:
                 rows = [(r[0], r[1]) for found in lists for r in found]
@@ -1185,3 +1208,64 @@ class Simulator:
         c = self._get(name)
         q = self._as_recommend(data)
         return self._grouped(c, data, self._run_query(c, q, limit=False))
+
+    # ---- facets and the distance matrix ------------------------------------------------------------------------
+    def _facet(self, name, data, params, raw):
+        c = self._get(name)
+        key = data.get("key")
+        kind = (c.payload_schema.get(key) or {}).get("data_type")
+        if kind not in ("keyword", "integer", "bool", "uuid"):
+            raise wrong(f"No appropriate index for faceting: `{key}`. Please create one to facet on this field. Check "
+                        "https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which payload schemas "
+                        "support Match conditions")
+        pred = qfilter.compile_filter(data.get("filter"), c.payload_schema, self.major)
+        counts: dict = {}
+        for p in c.core.points.values():
+            if not pred(p):
+                continue
+            seen = set()
+            for v in qfilter.values(p.payload, key):
+                fits = {"keyword": isinstance(v, str), "uuid": isinstance(v, str), "bool": isinstance(v, bool),
+                        "integer": isinstance(v, int) and not isinstance(v, bool)}[kind]
+                k = (type(v).__name__, v)
+                if fits and k not in seen:
+                    seen.add(k)
+                    counts[k] = counts.get(k, 0) + 1
+        hits = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0][1]))
+        return {"hits": [{"value": k[1], "count": n} for k, n in hits[:data.get("limit", 10)]]}
+
+    def _matrix(self, c: QCollection, data: dict) -> tuple:
+        sp = self._space(c, data.get("using"))
+        pred = qfilter.compile_filter(data.get("filter"), c.payload_schema, self.major)
+        pts = sorted((p for p in c.core.points.values() if pred(p) and sp.name in p.vectors),
+                     key=lambda p: id_order(p.id))[:data.get("sample", 10)]
+        limit = data.get("limit", 3)
+        rows = []
+        for a in pts:
+            scored = []
+            for b in pts:
+                if b is a:
+                    continue
+                got = sp.score(b.vectors[sp.name], a.vectors[sp.name], c.stats)
+                if got is not None:
+                    scored.append((got[0], got[1], b))
+            scored.sort(key=lambda r: (-r[0], id_order(r[2].id)))
+            rows.append((a, [(b, short32(s)) for _, s, b in scored[:limit]]))
+        return pts, rows
+
+    def _matrix_pairs(self, name, data, params, raw):
+        c = self._get(name)
+        _, rows = self._matrix(c, data)
+        return {"pairs": [{"a": a.id, "b": b.id, "score": s} for a, near in rows for b, s in near]}
+
+    def _matrix_offsets(self, name, data, params, raw):
+        c = self._get(name)
+        pts, rows = self._matrix(c, data)
+        at = {p.id: n for n, p in enumerate(pts)}
+        out = {"offsets_row": [], "offsets_col": [], "scores": [], "ids": [p.id for p in pts]}
+        for a, near in rows:
+            for b, s in near:
+                out["offsets_row"].append(at[a.id])
+                out["offsets_col"].append(at[b.id])
+                out["scores"].append(s)
+        return out
