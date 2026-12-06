@@ -134,6 +134,11 @@ class Simulator:
         self.calls.append((method, path))
         if isinstance(body, (bytes, bytearray)):
             body = body.decode()
+        if isinstance(body, str) and method.upper() in ("POST", "PUT"):
+            try:
+                json.loads(body)
+            except ValueError:
+                return 415, {"error": "ChromaError", "message": "Expected request with `Content-Type: application/json`"}
         raw = body if isinstance(body, str) else (json.dumps(body) if body is not None else "")
         try:
             try:
@@ -166,7 +171,9 @@ class Simulator:
             return 200, [] if rest == "collections" else 0     # recorded: a missing database lists as empty
         if rest == "collections" and method == "POST" and (tenant, dbname) not in self.databases:
             raise invalid(f"Database [{dbname}] does not exist")
-        db = self._db(tenant, dbname)
+        db = self.databases.get((tenant, dbname)) or {"id": None, "collections": {}}   # collections of a missing
+        if not rest.startswith("collections"):                                       # database simply do not exist
+            db = self._db(tenant, dbname)
         if rest == "collections":
             if method == "POST":
                 if not isinstance(data, dict):
@@ -174,6 +181,9 @@ class Simulator:
                 return 200, self._create(db, tenant, dbname, data or {})
             if method == "GET":
                 found = sorted(db["collections"].values(), key=lambda c: c.created)
+                for k in ("limit", "offset"):
+                    if k in params and not params[k].isdigit():
+                        raise invalid(f"Failed to deserialize query string: {k}: invalid digit found in string")
                 off = int(params.get("offset", 0) or 0)
                 lim = params.get("limit")
                 found = found[off:] if lim is None else found[off:off + int(lim)]
@@ -198,7 +208,7 @@ class Simulator:
             kind = {"add": "records", "upsert": "records", "update": "records", "get": "get", "query": "query",
                     "delete": "delete", "": "modify"}.get(action)
             if kind:
-                check_types(kind, data, raw)
+                check_types(kind, data, raw, action)
         c = self._by_id(db, key)
         if (method, action) == ("POST", "search"):
             self._check_search(data if isinstance(data, dict) else {}, raw)
@@ -313,6 +323,11 @@ class Simulator:
 
     def _modify(self, db: dict, c: CCollection, data: dict) -> dict:
         new = data.get("new_name")
+        raw = raw_body(data)
+        for key, val in (data.get("new_metadata") or {}).items() if isinstance(data.get("new_metadata"), dict) else []:
+            if not self._metadata_value_ok(val):
+                raise unparsable(f"new_metadata.{key}: data did not match any variant of untagged enum "
+                                 f"UpdateMetadataValue at line 1 column {_meta_column(raw, ['new_metadata', key])}")
         if data.get("new_metadata") == {}:
             raise invalid("Validation error: new_metadata: Metadata cannot be empty")
         if new is not None and new != c.name:
@@ -359,7 +374,8 @@ class Simulator:
         if emb is not None and not (isinstance(emb, list) and all(
                 isinstance(row, list) and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in row)
                 for row in emb)):
-            raise unparsable("embeddings: data did not match any variant of untagged enum EmbeddingsPayload at line 1 "
+            enum = "UpdateEmbeddingsPayload" if not need_embeddings else "EmbeddingsPayload"
+            raise unparsable(f"embeddings: data did not match any variant of untagged enum {enum} at line 1 "
                              f"column {_meta_column(raw, ['embeddings'])}")
         if need_embeddings and cols["embeddings"] is None and "embeddings" not in data:
             raise unparsable("missing field `embeddings`" + _end(raw))
@@ -528,7 +544,8 @@ class Simulator:
             raise unparsable("missing field `query_embeddings`" + _end(raw))
         self._check_include(data, raw)
         include = data.get("include", ["documents", "metadatas", "distances"])
-        n = data.get("n_results", 10)
+        n = data.get("n_results")
+        n = 10 if n is None else n
         if not (isinstance(n, int) and not isinstance(n, bool)) or n < 0:
             what = f"invalid value: integer `{n}`" if isinstance(n, int) and not isinstance(n, bool) else \
                 f"invalid type: {unexpected(n)}"
@@ -567,7 +584,8 @@ def _value_end(raw: str, path: list) -> int:
 
 # the typed fields of each request body, in declaration order (serde reports the first one that does not fit)
 FIELDS = {
-    "create": (("name", "string"), ("configuration", "map"), ("metadata", "map"), ("get_or_create", "bool")),
+    "create": (("name", "string"), ("configuration", "struct CollectionConfiguration"), ("metadata", "map"),
+               ("get_or_create", "bool")),
     "records": (("ids", "strings"), ("embeddings", "embeddings"), ("documents", "nstrings"), ("uris", "nstrings"),
                 ("metadatas", "nmaps")),
     "get": (("ids", "strings"), ("limit", "u32"), ("offset", "u32"),
@@ -575,44 +593,81 @@ FIELDS = {
     "query": (("ids", "strings"), ("query_embeddings", "vectors"),
               ("n_results", "u32"), ("include", "seq")),
     "delete": (("ids", "strings"),),
-    "modify": (("new_name", "string"), ("new_metadata", "map"), ("new_configuration", "map")),
+    "modify": (("new_name", "string"), ("new_metadata", "map"),
+               ("new_configuration", "struct UpdateCollectionConfiguration")),
 }
 EXPECT = {"string": "a string", "map": "a map", "bool": "a boolean", "u32": "u32", "seq": "a sequence",
           "strings": "a sequence", "nstrings": "a sequence", "nmaps": "a sequence", "vectors": "a sequence"}
 
 
-def check_types(kind: str, data, raw: str):
-    """serde's answer for a wrongly typed field: "<path>: invalid type|value: ..., expected ... at line 1 column N",
-    N being where the bad value ends."""
+STRUCTS = {"create": "CreateCollectionPayload", "records": "AddCollectionRecordsPayload",
+           "upsert": "UpsertCollectionRecordsPayload", "update": "UpdateCollectionRecordsPayload",
+           "get": "GetRequestPayload", "query": "QueryRequestPayload", "delete": "DeleteCollectionRecordsPayload",
+           "modify": "UpdateCollectionPayload"}
+REQUIRED = {"create": ("name",), "records": ("ids",), "query": ("query_embeddings",)}
+
+
+def check_types(kind: str, data, raw: str, action: str = ""):
+    """serde's answer for a wrongly typed field: "<path>: invalid type|value: ..., expected ... at line 1 column N".
+    A scalar is reported where it ends, a sequence or map just after it opens."""
     if data is None:
         return
     if not isinstance(data, dict):
-        first = FIELDS[kind][0][1]
-        got = data[0] if isinstance(data, list) and data else data
-        where = "[0]" if isinstance(data, list) else ""
-        raise unparsable(f"{where + ': ' if where else ''}invalid type: {unexpected(got)}, expected "
-                         f"{EXPECT.get(first, 'a sequence') if where else 'a map'} at line 1 column "
-                         f"{_value_end(raw, [0]) if where else len(raw)}")
+        if not isinstance(data, list):
+            struct = STRUCTS.get(action if kind == "records" and action in ("upsert", "update") else kind)
+            raise unparsable(f"invalid type: {unexpected(data)}, expected struct {struct} at line 1 column "
+                             f"{len(raw)}")
+        if kind in ("get", "query", "delete"):           # these structs are read from a map only
+            raise unparsable(f"invalid type: sequence, expected struct {STRUCTS[kind]} at line 1 column 0")
+        fields = FIELDS[kind]
+        for i, (name, typ) in enumerate(fields):
+            if i >= len(data):
+                raise unparsable(f"invalid length {len(data)}, expected struct {STRUCTS[kind]} with "
+                                 f"{len(fields)} elements at line 1 column {len(raw)}")
+            v = data[i]
+            ok = {"string": isinstance(v, str), "map": isinstance(v, dict), "bool": isinstance(v, bool)}.get(
+                typ, isinstance(v, list))
+            if not ok:
+                raise unparsable(f"[{i}]: invalid type: {unexpected(v)}, expected {EXPECT.get(typ, 'a sequence')} "
+                                 f"at line 1 column {_bad_column(raw, [i], v)}")
+        return
+    for name in REQUIRED.get(kind, ()):
+        if name not in data:
+            raise unparsable(f"missing field `{name}`" + _end(raw))
+    if kind == "records" and action in ("add", "upsert") and "embeddings" not in data:
+        raise unparsable("missing field `embeddings`" + _end(raw))
     for name, typ in FIELDS[kind]:
-        if name not in data or data[name] is None:
+        if name not in data or (data[name] is None and name not in REQUIRED.get(kind, ())):
             continue
         v = data[name]
 
         def bad(path, value, expected):
             what = (f"invalid value: integer `{value}`" if isinstance(value, int) and not isinstance(value, bool)
                     and expected == "u32" else f"invalid type: {unexpected(value)}")
-            end = _value_end(raw, path)
-            raise unparsable(f"{_path_text(path)}: {what}, expected {expected} at line 1 column {end}")
+            raise unparsable(f"{_path_text(path)}: {what}, expected {expected} at line 1 column "
+                             f"{_bad_column(raw, path, value)}")
         if typ == "string" and not isinstance(v, str):
             bad([name], v, "a string")
         if typ == "map" and not isinstance(v, dict):
             bad([name], v, "a map")
+        if typ.startswith("struct ") and not isinstance(v, dict):
+            bad([name], v, typ)
         if typ == "bool" and not isinstance(v, bool):
             bad([name], v, "a boolean")
         if typ == "u32" and not (isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 2 ** 32):
             bad([name], v, "u32")
         if typ in ("seq", "strings", "nstrings", "nmaps", "vectors") and not isinstance(v, list):
             bad([name], v, "a sequence")
+        if typ in ("strings", "nstrings"):
+            for i, x in enumerate(v):
+                if not isinstance(x, str) and not (x is None and typ == "nstrings"):
+                    bad([name, i], x, "a string")
+        if typ == "seq" and name == "include":
+            for i, x in enumerate(v):
+                if not isinstance(x, str):
+                    raise CError(400, "InvalidArgumentError", "Failed to parse the request body as JSON: "
+                                 f"include[{i}]: expected value at line 1 column "
+                                 f"{_value_start_col(raw, ['include', i]) + 1}")
         if typ == "vectors":
             for i, row in enumerate(v):
                 if not isinstance(row, list):
@@ -620,6 +675,29 @@ def check_types(kind: str, data, raw: str):
                 for j, x in enumerate(row):
                     if isinstance(x, bool) or not isinstance(x, (int, float)):
                         bad([name, i, j], x, "f32")
+
+
+def _bad_column(raw: str, path: list, value) -> int:
+    """serde stops just inside a sequence or map it did not expect, and at the end of a scalar."""
+    if isinstance(value, (list, dict)):
+        return _value_start_col(raw, path)
+    return _value_end(raw, path)
+
+
+def _value_start_col(raw: str, path: list) -> int:
+    from .qdrant import value_end
+    end = value_end(raw, path)
+    if end is None:
+        return len(raw)
+    dec = json.JSONDecoder()
+    for i in range(end - 1, -1, -1):
+        try:
+            _, e = dec.raw_decode(raw, i)
+        except ValueError:
+            continue
+        if e == end and (i == 0 or raw[i - 1] in " :[,"):
+            return i                                   # serde's column: the bracket's 0-based index
+    return end
 
 
 def _path_text(path: list) -> str:

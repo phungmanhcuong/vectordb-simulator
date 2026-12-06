@@ -62,8 +62,9 @@ def unexpected(v) -> str:
         return f"boolean `{'true' if v else 'false'}`"
     if _is_int(v):
         return f"integer `{v}`"
-    if isinstance(v, float):
-        return f"floating point `{rust_float(v)}`"
+    if isinstance(v, float):                           # serde shows a float with its decimal point
+        text = rust_float(v)
+        return f"floating point `{text if ('.' in text or 'e' in text or 'N' in text or 'inf' in text) else text + '.0'}`"
     if isinstance(v, str):
         return f"string {json.dumps(v)}"
     if isinstance(v, list):
