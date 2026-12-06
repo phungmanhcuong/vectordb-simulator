@@ -42,6 +42,15 @@ def wrong(message: str) -> QError:
     return QError(400, "Wrong input: " + message)
 
 
+def bad(message: str) -> QError:
+    return QError(400, "Bad request: " + message)
+
+
+def over(name: str, got, most) -> QError:
+    g, m = qfilter.rust_num(got), qfilter.rust_num(most)
+    return bad(f'Limit exceeded {g} > {m} for "{name}". Help: Reduce the "{name}" parameter to or below {m}.')
+
+
 def not_found(message: str) -> QError:
     return QError(404, "Not found: " + message)
 
@@ -169,6 +178,7 @@ class QCollection:
         self.core = Collection(name, dense or {"": Space(1, "dot")})
         self.no_vectors = not vectors and not self.sparse
         self.stats = qsearch.SparseStats()
+        self.strict = config.get("strict_mode_config")
         self.op = 0
         self.versions: dict = {}
         self.payload_schema: dict = {}
@@ -251,6 +261,10 @@ class Simulator:
                                      if c == name]}
         self._check_filters(method, rest, data, raw)
         self._check_limits("/".join(rest), data)
+        if name in self.collections or name in self.aliases:
+            c = self._get(name)
+            if c.strict and c.strict.get("enabled"):
+                self._strict(c, method, "/".join(rest), data if isinstance(data, dict) else {}, params)
         handler = {
             ("PUT", "points"): self._upsert, ("POST", "points"): self._retrieve,
             ("POST", "points/delete"): self._delete, ("POST", "points/payload"): self._set_payload,
@@ -292,10 +306,145 @@ class Simulator:
                 if data.get(k) == 0:
                     raise invalid([f"search_group_request.group_request.{k}: value 0 invalid, must be 1 or larger"])
             return
+        if where.startswith("points/search/matrix"):
+            if isinstance(data.get("sample"), int) and data["sample"] < 2:
+                raise invalid([f"search_request.sample: value {data['sample']} invalid, must be 2 or larger"])
+            if data.get("limit") == 0:
+                raise invalid(["search_request.limit: value 0 invalid, must be 1 or larger"])
+            return
         prefix = {"points/search": "search_request", "points/query": "internal",
                   "points/recommend": "recommend_request", "points/discover": "discover_request"}.get(where)
         if prefix and data.get("limit") == 0:
             raise invalid([f"{prefix}.limit: value 0 invalid, must be 1 or larger"])
+        if prefix:
+            ov = ((data.get("params") or {}).get("quantization") or {}).get("oversampling")
+            if isinstance(ov, (int, float)) and ov < 1:
+                raise invalid([f"{prefix}.params.quantization.oversampling: value {ov} invalid, must be 1.0 or larger"])
+        q = data.get("query")
+        if where == "points/query" and isinstance(q, dict):
+            rrf = q.get("rrf")
+            if isinstance(rrf, dict) and isinstance(rrf.get("k"), int) and rrf["k"] < 1:
+                raise invalid([f"internal.query.rrf.k: value {rrf['k']} invalid, must be 1 or larger"])
+            mmr = q.get("mmr")
+            if isinstance(mmr, dict) and isinstance(mmr.get("diversity"), (int, float)) and \
+                    not 0 <= mmr["diversity"] <= 1:
+                shown = repr(f32(mmr["diversity"]))
+                raise invalid([f"internal.query.mmr.diversity: value {shown} invalid, must be from 0.0 to 1.0"])
+
+    READS = ("points/search", "points/search/batch", "points/query", "points/query/batch", "points/recommend",
+             "points/recommend/batch", "points/discover", "points/discover/batch", "points/search/groups",
+             "points/query/groups", "points/recommend/groups", "facet", "points/count", "points/scroll")
+    UPDATES = ("points/delete", "points/payload", "points/payload/delete", "points/payload/clear",
+               "points/vectors/delete")
+
+    def _strict(self, c: QCollection, method: str, where: str, data: dict, params: dict):
+        s = c.strict
+        if s.get("max_timeout") is not None and params.get("timeout", "").isdigit() and \
+                int(params["timeout"]) > s["max_timeout"]:
+            raise over("timeout", int(params["timeout"]), s["max_timeout"])
+        if method == "PUT" and where == "points":
+            n = len(data.get("points") or (data.get("batch") or {}).get("ids") or [])
+            if s.get("upsert_max_batchsize") is not None and n > s["upsert_max_batchsize"]:
+                raise over("upsert limit", n, s["upsert_max_batchsize"])
+        if method == "PUT" and where in ("points", "points/vectors"):
+            for pnt in data.get("points") or []:
+                for name, v in (pnt.get("vector") or {}).items() if isinstance(pnt.get("vector"), dict) else []:
+                    mv = ((s.get("multivector_config") or {}).get(name) or {}).get("max_vectors")
+                    if mv is not None and isinstance(v, list) and v and isinstance(v[0], list) and len(v) > mv:
+                        raise bad(f"Multivector '{name}' has a limit of {mv} vectors, but {len(v)} were provided!")
+                    ml = ((s.get("sparse_config") or {}).get(name) or {}).get("max_length")
+                    if ml is not None and isinstance(v, dict) and len(v.get("indices") or []) > ml:
+                        raise bad(f"Sparse vector '{name}' has a limit of {ml} indices, but "
+                                  f"{len(v.get('indices') or [])} were provided!")
+        bodies = data.get("searches") if isinstance(data.get("searches"), list) else [data]
+        if where in self.READS:
+            for b in bodies:
+                self._strict_search(c, s, b, where)
+            for b in bodies:
+                self._strict_filter(c, s, b.get("filter"), s.get("unindexed_filtering_retrieve", True))
+        if where in self.UPDATES:
+            self._strict_filter(c, s, data.get("filter"), s.get("unindexed_filtering_update", True))
+
+    def _strict_search(self, c, s, b: dict, where: str):
+        most = s.get("max_query_limit")
+        if most is not None and where != "points/count":
+            for lim in self._limits(b):
+                if lim > most:
+                    raise over("limit", lim, most)
+        prm = b.get("params") or {}
+        if prm.get("exact") and s.get("search_allow_exact") is False:
+            raise bad("Exact search disabled!. Help: Set exact=false.")
+        if prm.get("hnsw_ef") is not None and s.get("search_max_hnsw_ef") is not None and \
+                prm["hnsw_ef"] > s["search_max_hnsw_ef"]:
+            raise over("hnsw_ef", prm["hnsw_ef"], s["search_max_hnsw_ef"])
+        ov = (prm.get("quantization") or {}).get("oversampling")
+        if ov is not None and s.get("search_max_oversampling") is not None and ov > s["search_max_oversampling"]:
+            raise over("oversampling", ov, s["search_max_oversampling"])
+
+    def _limits(self, b: dict) -> list:
+        out = [b["limit"]] if isinstance(b.get("limit"), int) else []
+        pre = b.get("prefetch")
+        for p in (pre if isinstance(pre, list) else [pre] if pre else []):
+            out += self._limits(p)
+        return out
+
+    @staticmethod
+    def _conditions(f) -> list:
+        out = []
+        if not isinstance(f, dict):
+            return out
+        for clause in ("must", "should", "must_not"):
+            items = f.get(clause)
+            for c in (items if isinstance(items, list) else [items] if items else []):
+                if isinstance(c, dict) and any(k in c for k in ("must", "should", "must_not")):
+                    out += Simulator._conditions(c)
+                else:
+                    out.append(c)
+        return out
+
+    def _strict_filter(self, c: QCollection, s: dict, f, unindexed_ok):
+        conds = self._conditions(f)
+        most = s.get("filter_max_conditions")
+        if most is not None and len(conds) > most:
+            raise bad(f"Filter condition limit reached ({len(conds)} > {most}). Help: Reduce the amount of conditions "
+                      "of your filter.")
+        size = s.get("condition_max_size")
+        for cond in conds:
+            m = cond.get("match") if isinstance(cond, dict) else None
+            for k in ("any", "except"):
+                if size is not None and isinstance(m, dict) and isinstance(m.get(k), list) and len(m[k]) > size:
+                    raise bad(f"Condition size limit reached ({len(m[k])} > {size}). Help: Reduce the size of your "
+                              "condition.")
+        if unindexed_ok is not False:
+            return
+        for cond in conds:
+            if not isinstance(cond, dict) or "key" not in cond:
+                continue
+            types = self._index_types(cond)
+            have = (c.payload_schema.get(cond["key"]) or {}).get("data_type")
+            if types and have not in types:
+                raise bad(f'Index required but not found for "{cond["key"]}" of one of the following types: '
+                          f'[{", ".join(types)}]. Help: Create an index for this key or use a different filter.')
+
+    @staticmethod
+    def _index_types(cond: dict) -> list:
+        m = cond.get("match")
+        if isinstance(m, dict):
+            v = m.get("value", (m.get("any") or m.get("except") or [None])[0] if ("any" in m or "except" in m) else None)
+            if "text" in m or "phrase" in m:
+                return ["text"]
+            if isinstance(v, bool):
+                return ["bool"]
+            if isinstance(v, int):
+                return ["integer"]
+            if isinstance(v, str):
+                return ["keyword"]
+        if "range" in cond:
+            r = cond["range"] or {}
+            return ["datetime"] if any(isinstance(x, str) for x in r.values()) else ["integer", "float"]
+        if any(k in cond for k in ("geo_radius", "geo_bounding_box", "geo_polygon")):
+            return ["geo"]
+        return []
 
     def _check_filters(self, method, rest, data, raw):
         if not isinstance(data, dict):
@@ -329,6 +478,9 @@ class Simulator:
         ef = (data.get("hnsw_config") or {}).get("ef_construct")
         if isinstance(ef, int) and ef < 4:
             raise invalid([f"hnsw_config.ef_construct: value {ef} invalid, must be 4 or larger"])
+        fst = (data.get("hnsw_config") or {}).get("full_scan_threshold")
+        if isinstance(fst, int) and fst < 10:
+            raise invalid([f"hnsw_config.full_scan_threshold: value {fst} invalid, must be 10 or larger"])
         if name in self.collections:
             raise QError(409, f"Wrong input: Collection `{name}` already exists!")
         cfg, unnamed = parsed
@@ -380,6 +532,8 @@ class Simulator:
                 c.vectors[vname][k] = {**old, **v} if isinstance(old, dict) and isinstance(v, dict) else v
         for sname, upd in (data.get("sparse_vectors") or {}).items():
             c.sparse[sname] = {**(c.sparse.get(sname) or {}), **(upd or {})}
+        if isinstance(data.get("strict_mode_config"), dict):
+            c.strict = {**(c.strict or {}), **data["strict_mode_config"]}
         if any(k in data for k in ("optimizers_config", "hnsw_config", "vectors")):
             c.patched = True
         return True
@@ -413,7 +567,8 @@ class Simulator:
         out = {"status": status, "optimizer_status": "ok", "indexed_vectors_count": 0,
                "points_count": len(c.core.points), "segments_count": segments,
                "config": {"params": params, "hnsw_config": hnsw, "optimizer_config": opt, "wal_config": wal,
-                          "quantization_config": cfg.get("quantization_config")},
+                          "quantization_config": cfg.get("quantization_config"),
+                          **({"strict_mode_config": c.strict} if c.strict is not None else {})},
                "payload_schema": {k: {**v, "points": self._indexed_points(c, k, v.get("data_type"))}
                                   for k, v in c.payload_schema.items()},
                "update_queue": {"length": 0}}
@@ -789,9 +944,7 @@ class Simulator:
     def _scroll_ordered(self, c: QCollection, data: dict, pred, limit: int) -> dict:
         ob = data["order_by"]
         key = ob if isinstance(ob, str) else ob.get("key")
-        index = c.payload_schema.get(key) or {}
-        kind = index.get("data_type")
-        if kind not in ("integer", "float", "datetime"):
+        if not self._has_range(c, key):
             raise wrong(f"No range index for `order_by` key: `{key}`. Please create one to use `order_by`. Check "
                         "https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which payload schemas "
                         "support Range conditions")
@@ -808,6 +961,13 @@ class Simulator:
             item["order_value"] = ov
             out.append(item)
         return {"points": out, "next_page_offset": None}
+
+    @staticmethod
+    def _has_range(c: QCollection, key) -> bool:
+        index = c.payload_schema.get(key) or {}
+        if index.get("data_type") not in ("integer", "float", "datetime"):
+            return False
+        return (index.get("params") or {}).get("range", True) is not False
 
     def _ordered_rows(self, c: QCollection, data: dict, pred) -> list:
         ob = data["order_by"]
@@ -838,8 +998,45 @@ class Simulator:
         rows.sort(key=lambda r: (-r[0] if desc else r[0], id_order(r[1].id)))
         return rows
 
+    def _estimate(self, c: QCollection, f) -> int:
+        """Qdrant's cardinality estimate (count with exact=false): an indexed match counts exactly, anything else
+        is half the points; must multiplies the shares, must_not takes the rest, should adds them up."""
+        total = len(c.core.points)
+        if total == 0:
+            return 0
+
+        def share(cond) -> float:
+            if isinstance(cond, dict) and any(k in cond for k in ("must", "should", "must_not")):
+                return part(cond)
+            if isinstance(cond, dict) and "key" in cond and cond["key"] in c.payload_schema and "match" in cond:
+                pred = qfilter.compile_filter({"must": [cond]}, c.payload_schema, self.major)
+                return sum(1 for p in c.core.points.values() if pred(p)) / total
+            if isinstance(cond, dict) and "has_id" in cond:
+                return min(1.0, len(cond["has_id"]) / total)
+            return (total // 2) / total
+
+        def many(x):
+            return x if isinstance(x, list) else [x] if x else []
+
+        def part(f) -> float:
+            s = 1.0
+            for cond in many(f.get("must")):
+                s *= share(cond)
+            for cond in many(f.get("must_not")):
+                s *= 1 - share(cond)
+            should = many(f.get("should"))
+            if should:
+                miss = 1.0
+                for cond in should:
+                    miss *= 1 - share(cond)
+                s *= 1 - miss
+            return s
+        return int(round(part(f) * total)) if f else total
+
     def _count(self, name, data, params, raw):
         c = self._get(name)
+        if data.get("exact") is False:
+            return {"count": self._estimate(c, data.get("filter"))}
         return {"count": c.core.count(qfilter.compile_filter(data.get("filter"), c.payload_schema, self.major))}
 
     # ---- searching -------------------------------------------------------------------------------------------
@@ -978,12 +1175,19 @@ class Simulator:
             candidates = list(pool.values())
         query = q.get("query")
         using, lookup = q.get("using"), q.get("lookup_from")
+        mmr = None
         if isinstance(query, dict) and "nearest" in query:
+            mmr = query.get("mmr")
             query = query["nearest"]
         if isinstance(query, dict) and ("fusion" in query or "rrf" in query):
             ranked = [[(r[0].id, r[1]) for r in found] for found in (lists or [])]
             if "rrf" in query:
-                fused = qsearch.rrf_k(ranked, int((query["rrf"] or {}).get("k", 2)))
+                spec = query["rrf"] or {}
+                weights = spec.get("weights")
+                if weights is not None and len(weights) != len(ranked):
+                    raise wrong(f"Validation failed: RRF weights length ({len(weights)}) does not match number of "
+                                f"prefetches ({len(ranked)})")
+                fused = qsearch.rrf_k(ranked, int(spec.get("k", 2)), weights)
             else:
                 fused = (qsearch.rrf if query["fusion"] == "rrf" else qsearch.dbsf)(ranked)
             byid = {p.id: p for p in candidates or []}
@@ -991,7 +1195,13 @@ class Simulator:
             return [(p, s, None) for p, s in self._rank(c, None, None, q, candidates=[byid[i] for i in scored],
                                                          scorer=lambda p: scored[p.id], limit=limit)]
         if isinstance(query, dict) and "formula" in query:
-            prior = {r[0].id: r[1] for found in (lists or []) for r in found}
+            if not lists:
+                raise wrong("Validation failed: cannot apply Formula without prefetches")
+            try:
+                qsearch.check_formula(query["formula"])
+            except qsearch.FormulaError as e:
+                raise wrong(str(e)) from None
+            per = [{r[0].id: r[1] for r in found} for found in lists]
             defaults = query.get("defaults") or {}
 
             def scorer(p):
@@ -1001,7 +1211,7 @@ class Simulator:
                     nonlocal pred
                     return qfilter.compile_filter({"must": [cond]}, c.payload_schema, self.major)(p)
                 try:
-                    s = qsearch.formula(query["formula"], prior.get(p.id, 0.0), p.payload, defaults, matches,
+                    s = qsearch.formula(query["formula"], [d.get(p.id) for d in per], p.payload, defaults, matches,
                                         lambda k: qfilter.values(p.payload, k), qfilter.parse_datetime)
                 except qsearch.FormulaError as e:
                     raise wrong(str(e)) from None
@@ -1023,8 +1233,16 @@ class Simulator:
                 raise wrong(f"No range index for `order_by` key: `{key}`. Please create one to use `order_by`. "
                             "Check https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which "
                             "payload schemas support Range conditions")
+            if not self._has_range(c, key):
+                raise wrong(f"No range index for `order_by` key: `{key}`. Please create one to use `order_by`. "
+                            "Check https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which "
+                            "payload schemas support Range conditions")
             fake = {**q, "order_by": ob, "with_payload": True}
             pred = qfilter.compile_filter(q.get("filter"), c.payload_schema, self.major)
+            if candidates is not None:
+                allowed = {p.id for p in candidates}
+                base = pred
+                pred = lambda p: p.id in allowed and base(p)  # noqa: E731
             rows = self._ordered_rows(c, fake, pred)
             off = q.get("offset") or 0
             return [(p, 1.0, 0, ov) for ov, p in rows[off:off + q.get("limit", 10)]]
@@ -1037,8 +1255,30 @@ class Simulator:
             raise NotSimulated(f"query {sorted(query)}")
         vec, leave_out = self._example(c, sp, query, lookup)
         exclude = {leave_out} if leave_out is not None else set()
+        if mmr:
+            return self._mmr(c, sp, vec, q, mmr, exclude, candidates)
         return [(p, s, None) for p, s in self._rank(c, sp, vec, q, exclude=exclude, candidates=candidates,
                                                      limit=limit)]
+
+    def _mmr(self, c, sp, vec, q: dict, mmr: dict, exclude, candidates) -> list:
+        """Maximal marginal relevance: pick the most relevant point, then repeatedly the point with the best
+        (1 - diversity) * relevance - diversity * (highest similarity to a point already picked)."""
+        div = float(mmr.get("diversity", 0.5))
+        pool_size = mmr.get("candidates_limit", q.get("limit", 10))
+        pool = self._rank(c, sp, vec, {**q, "limit": pool_size, "offset": 0}, exclude=exclude, candidates=candidates)
+        rel = {p.id: sp.internal(s) if sp.kind == "dense" else s for p, s in pool}
+        picked: list = []
+        left = list(pool)
+        while left and len(picked) < q.get("limit", 10):
+            def value(item):
+                p = item[0]
+                near = max((sp.similarity(p.vectors[sp.name], o.vectors[sp.name], c.stats) for o, _ in picked),
+                           default=None)
+                return rel[p.id] if near is None else (1 - div) * rel[p.id] - div * near
+            best = max(left, key=value)
+            picked.append(best)
+            left.remove(best)
+        return [(p, s, None) for p, s in picked]
 
     def _examples(self, c, sp, items, lookup):
         vecs, ids = [], set()
@@ -1213,8 +1453,10 @@ class Simulator:
     def _facet(self, name, data, params, raw):
         c = self._get(name)
         key = data.get("key")
-        kind = (c.payload_schema.get(key) or {}).get("data_type")
-        if kind not in ("keyword", "integer", "bool", "uuid"):
+        index = c.payload_schema.get(key) or {}
+        kind = index.get("data_type")
+        if kind not in ("keyword", "integer", "bool", "uuid") or \
+                (kind == "integer" and (index.get("params") or {}).get("lookup", True) is False):
             raise wrong(f"No appropriate index for faceting: `{key}`. Please create one to facet on this field. Check "
                         "https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which payload schemas "
                         "support Match conditions")
@@ -1235,10 +1477,16 @@ class Simulator:
         return {"hits": [{"value": k[1], "count": n} for k, n in hits[:data.get("limit", 10)]]}
 
     def _matrix(self, c: QCollection, data: dict) -> tuple:
-        sp = self._space(c, data.get("using"))
+        using = data.get("using") or ""
+        if using not in c.spaces:
+            raise wrong(f"Vector with name `{using}` is not configured in this collection, available names: "
+                        + ", ".join(c.spaces))
+        sp = c.spaces[using]
         pred = qfilter.compile_filter(data.get("filter"), c.payload_schema, self.major)
         pts = sorted((p for p in c.core.points.values() if pred(p) and sp.name in p.vectors),
                      key=lambda p: id_order(p.id))[:data.get("sample", 10)]
+        if len(pts) < 2:
+            return [], []
         limit = data.get("limit", 3)
         rows = []
         for a in pts:

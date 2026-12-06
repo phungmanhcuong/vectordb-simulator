@@ -165,19 +165,37 @@ def dbsf(lists: list) -> dict:
     return out
 
 
-def rrf_k(lists: list, k: int) -> dict:
+def rrf_k(lists: list, k: int, weights=None) -> dict:
+    """1 / (k - 1 + (rank + 1) / weight) per list (ranks from 0), summed; with weight 1 that is 1 / (k + rank)."""
     out: dict = {}
-    for ranked in lists:
+    for n, ranked in enumerate(lists):
+        w = float(weights[n]) if weights else 1.0
         for rank, (pid, _) in enumerate(ranked):
-            out[pid] = out.get(pid, 0.0) + 1.0 / (k + rank)
+            out[pid] = out.get(pid, 0.0) + 1.0 / (k - 1 + (rank + 1) / w)
     return out
+
+
+def check_formula(e):
+    """The checks Qdrant makes before running a formula."""
+    if isinstance(e, dict):
+        for kind in ("lin_decay", "exp_decay", "gauss_decay"):
+            if kind in e:
+                scale = (e[kind] or {}).get("scale")
+                if scale is not None and scale <= 0:
+                    shown = str(int(scale)) if scale == int(scale) else str(scale)
+                    raise FormulaError(f"Validation failed: Decay scale should be non-zero positive, got {shown}.")
+        for v in e.values():
+            check_formula(v)
+    elif isinstance(e, list):
+        for v in e:
+            check_formula(v)
 
 
 class FormulaError(Exception):
     pass
 
 
-def formula(expr, score: float, payload: dict, defaults: dict, matches, values_of, parse_datetime) -> float:
+def formula(expr, scores: list, payload: dict, defaults: dict, matches, values_of, parse_datetime) -> float:
     """Qdrant's formula query, evaluated for one point. `matches(condition)` tells whether a filter condition holds;
     `values_of(key)` gives the payload values at a key."""
     def num(key):
@@ -195,7 +213,11 @@ def formula(expr, score: float, payload: dict, defaults: dict, matches, values_o
             return float(e)
         if isinstance(e, str):
             if e == "$score" or e.startswith("$score["):
-                return score
+                n = 0 if e == "$score" else int(e[7:-1])
+                got = scores[n] if n < len(scores) else None
+                if got is None:
+                    got = defaults.get(e, defaults.get("$score") if n == 0 else None)
+                return float(got or 0.0)
             return num(e)
         if not isinstance(e, dict):
             raise FormulaError("bad expression")
@@ -229,7 +251,8 @@ def formula(expr, score: float, payload: dict, defaults: dict, matches, values_o
         if "datetime" in e:
             return parse_datetime(e["datetime"]) / 1_000_000
         if "datetime_key" in e:
-            vals = values_of(e["datetime_key"])
+            vals = values_of(e["datetime_key"]) or ([defaults[e["datetime_key"]]] if e["datetime_key"] in defaults
+                                                    else [])
             us = parse_datetime(vals[0]) if vals else None
             if us is None:
                 raise FormulaError(f"Expected datetime value for {e['datetime_key']}")
@@ -249,7 +272,7 @@ def formula(expr, score: float, payload: dict, defaults: dict, matches, values_o
                 return math.exp(math.log(mid) / (scale * scale) * dist * dist)
         if "geo_distance" in e:
             g = e["geo_distance"]
-            vals = values_of(g["to"])
+            vals = values_of(g["to"]) or ([defaults[g["to"]]] if g["to"] in defaults else [])
             p = vals[0] if vals else None
             if not isinstance(p, dict):
                 raise FormulaError(f"Expected geo point for {g['to']}")
