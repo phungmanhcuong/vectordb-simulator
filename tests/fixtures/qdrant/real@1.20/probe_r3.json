@@ -1,0 +1,2468 @@
+[
+ {
+  "name": "probe_text_word",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {
+        "t": "The Quick brown-fox jumps",
+        "tag": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0,
+        1
+       ],
+       "payload": {
+        "t": "quick foxes JUMPED over",
+        "tag": "b"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1,
+        1
+       ],
+       "payload": {
+        "t": "Café crème brûlée",
+        "tag": "a"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1,
+        2
+       ],
+       "payload": {
+        "t": [
+         "red fox",
+         "blue whale"
+        ],
+        "tag": "c"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "quick fox"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "Quick"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       },
+       {
+        "id": 2
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "fox"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       },
+       {
+        "id": 4
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "brown-fox"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text_any": "whale jumped"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2
+       },
+       {
+        "id": 4
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "phrase": "quick brown"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "t",
+     "field_schema": {
+      "type": "text",
+      "tokenizer": "word"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "quick fox"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "Quick"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       },
+       {
+        "id": 2
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "fox"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       },
+       {
+        "id": 4
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "brown-fox"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text_any": "whale jumped"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2
+       },
+       {
+        "id": 4
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "phrase": "quick brown"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "green",
+      "optimizer_status": "ok",
+      "indexed_vectors_count": 0,
+      "points_count": 4,
+      "segments_count": 4,
+      "config": {
+       "params": {
+        "vectors": {
+         "size": 2,
+         "distance": "Dot"
+        },
+        "shard_number": 1,
+        "replication_factor": 1,
+        "write_consistency_factor": 1,
+        "on_disk_payload": true
+       },
+       "hnsw_config": {
+        "m": 16,
+        "ef_construct": 100,
+        "full_scan_threshold": 10000,
+        "max_indexing_threads": 0,
+        "on_disk": false
+       },
+       "optimizer_config": {
+        "deleted_threshold": 0.2,
+        "vacuum_min_vector_number": 1000,
+        "default_segment_number": 0,
+        "max_segment_size": null,
+        "memmap_threshold": null,
+        "indexing_threshold": 10000,
+        "flush_interval_sec": 5,
+        "max_optimization_threads": null,
+        "prevent_unoptimized": null
+       },
+       "wal_config": {
+        "wal_capacity_mb": 32,
+        "wal_segments_ahead": 0,
+        "wal_retain_closed": 1
+       },
+       "quantization_config": null
+      },
+      "payload_schema": {
+       "t": {
+        "data_type": "text",
+        "params": {
+         "type": "text",
+         "tokenizer": "word"
+        },
+        "points": 4
+       }
+      },
+      "update_queue": {
+       "length": 0
+      },
+      "created_at": "<created_at>"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "probe_text_whitespace",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {
+        "t": "The Quick brown-fox jumps",
+        "tag": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0,
+        1
+       ],
+       "payload": {
+        "t": "quick foxes JUMPED over",
+        "tag": "b"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1,
+        1
+       ],
+       "payload": {
+        "t": "Café crème brûlée",
+        "tag": "a"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1,
+        2
+       ],
+       "payload": {
+        "t": [
+         "red fox",
+         "blue whale"
+        ],
+        "tag": "c"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "quick"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       },
+       {
+        "id": 2
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "Quick"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       },
+       {
+        "id": 2
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "brown-fox"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text_any": "JUMPED whale"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2
+       },
+       {
+        "id": 4
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "t",
+     "field_schema": {
+      "type": "text",
+      "tokenizer": "whitespace",
+      "lowercase": false
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "quick"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "Quick"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "brown-fox"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text_any": "JUMPED whale"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2
+       },
+       {
+        "id": 4
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "green",
+      "optimizer_status": "ok",
+      "indexed_vectors_count": 0,
+      "points_count": 4,
+      "segments_count": 4,
+      "config": {
+       "params": {
+        "vectors": {
+         "size": 2,
+         "distance": "Dot"
+        },
+        "shard_number": 1,
+        "replication_factor": 1,
+        "write_consistency_factor": 1,
+        "on_disk_payload": true
+       },
+       "hnsw_config": {
+        "m": 16,
+        "ef_construct": 100,
+        "full_scan_threshold": 10000,
+        "max_indexing_threads": 0,
+        "on_disk": false
+       },
+       "optimizer_config": {
+        "deleted_threshold": 0.2,
+        "vacuum_min_vector_number": 1000,
+        "default_segment_number": 0,
+        "max_segment_size": null,
+        "memmap_threshold": null,
+        "indexing_threshold": 10000,
+        "flush_interval_sec": 5,
+        "max_optimization_threads": null,
+        "prevent_unoptimized": null
+       },
+       "wal_config": {
+        "wal_capacity_mb": 32,
+        "wal_segments_ahead": 0,
+        "wal_retain_closed": 1
+       },
+       "quantization_config": null
+      },
+      "payload_schema": {
+       "t": {
+        "data_type": "text",
+        "params": {
+         "type": "text",
+         "tokenizer": "whitespace",
+         "lowercase": false
+        },
+        "points": 4
+       }
+      },
+      "update_queue": {
+       "length": 0
+      },
+      "created_at": "<created_at>"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "probe_text_prefix",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {
+        "t": "The Quick brown-fox jumps",
+        "tag": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0,
+        1
+       ],
+       "payload": {
+        "t": "quick foxes JUMPED over",
+        "tag": "b"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1,
+        1
+       ],
+       "payload": {
+        "t": "Café crème brûlée",
+        "tag": "a"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1,
+        2
+       ],
+       "payload": {
+        "t": [
+         "red fox",
+         "blue whale"
+        ],
+        "tag": "c"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "qu"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "jumpe"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "fo"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "whales"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "t",
+     "field_schema": {
+      "type": "text",
+      "tokenizer": "prefix",
+      "min_token_len": 2,
+      "max_token_len": 5
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "qu"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       },
+       {
+        "id": 2
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "jumpe"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "fo"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       },
+       {
+        "id": 2
+       },
+       {
+        "id": 4
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "whales"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "green",
+      "optimizer_status": "ok",
+      "indexed_vectors_count": 0,
+      "points_count": 4,
+      "segments_count": 4,
+      "config": {
+       "params": {
+        "vectors": {
+         "size": 2,
+         "distance": "Dot"
+        },
+        "shard_number": 1,
+        "replication_factor": 1,
+        "write_consistency_factor": 1,
+        "on_disk_payload": true
+       },
+       "hnsw_config": {
+        "m": 16,
+        "ef_construct": 100,
+        "full_scan_threshold": 10000,
+        "max_indexing_threads": 0,
+        "on_disk": false
+       },
+       "optimizer_config": {
+        "deleted_threshold": 0.2,
+        "vacuum_min_vector_number": 1000,
+        "default_segment_number": 0,
+        "max_segment_size": null,
+        "memmap_threshold": null,
+        "indexing_threshold": 10000,
+        "flush_interval_sec": 5,
+        "max_optimization_threads": null,
+        "prevent_unoptimized": null
+       },
+       "wal_config": {
+        "wal_capacity_mb": 32,
+        "wal_segments_ahead": 0,
+        "wal_retain_closed": 1
+       },
+       "quantization_config": null
+      },
+      "payload_schema": {
+       "t": {
+        "data_type": "text",
+        "params": {
+         "type": "text",
+         "tokenizer": "prefix",
+         "min_token_len": 2,
+         "max_token_len": 5
+        },
+        "points": 4
+       }
+      },
+      "update_queue": {
+       "length": 0
+      },
+      "created_at": "<created_at>"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "probe_text_phrase_stem",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {
+        "t": "The Quick brown-fox jumps",
+        "tag": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0,
+        1
+       ],
+       "payload": {
+        "t": "quick foxes JUMPED over",
+        "tag": "b"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1,
+        1
+       ],
+       "payload": {
+        "t": "Café crème brûlée",
+        "tag": "a"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1,
+        2
+       ],
+       "payload": {
+        "t": [
+         "red fox",
+         "blue whale"
+        ],
+        "tag": "c"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "phrase": "quick brown"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "phrase": "brown quick"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "jump"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "cafe"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "creme"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "t",
+     "field_schema": {
+      "type": "text",
+      "tokenizer": "word",
+      "phrase_matching": true,
+      "stemmer": {
+       "type": "snowball",
+       "language": "english"
+      },
+      "ascii_folding": true
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "phrase": "quick brown"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "phrase": "brown quick"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "jump"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       },
+       {
+        "id": 2
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "cafe"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "creme"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "green",
+      "optimizer_status": "ok",
+      "indexed_vectors_count": 0,
+      "points_count": 4,
+      "segments_count": 4,
+      "config": {
+       "params": {
+        "vectors": {
+         "size": 2,
+         "distance": "Dot"
+        },
+        "shard_number": 1,
+        "replication_factor": 1,
+        "write_consistency_factor": 1,
+        "on_disk_payload": true
+       },
+       "hnsw_config": {
+        "m": 16,
+        "ef_construct": 100,
+        "full_scan_threshold": 10000,
+        "max_indexing_threads": 0,
+        "on_disk": false
+       },
+       "optimizer_config": {
+        "deleted_threshold": 0.2,
+        "vacuum_min_vector_number": 1000,
+        "default_segment_number": 0,
+        "max_segment_size": null,
+        "memmap_threshold": null,
+        "indexing_threshold": 10000,
+        "flush_interval_sec": 5,
+        "max_optimization_threads": null,
+        "prevent_unoptimized": null
+       },
+       "wal_config": {
+        "wal_capacity_mb": 32,
+        "wal_segments_ahead": 0,
+        "wal_retain_closed": 1
+       },
+       "quantization_config": null
+      },
+      "payload_schema": {
+       "t": {
+        "data_type": "text",
+        "params": {
+         "type": "text",
+         "tokenizer": "word",
+         "ascii_folding": true,
+         "phrase_matching": true,
+         "stemmer": {
+          "type": "snowball",
+          "language": "english"
+         }
+        },
+        "points": 4
+       }
+      },
+      "update_queue": {
+       "length": 0
+      },
+      "created_at": "<created_at>"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "probe_conditional_writes",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {
+        "t": "The Quick brown-fox jumps",
+        "tag": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0,
+        1
+       ],
+       "payload": {
+        "t": "quick foxes JUMPED over",
+        "tag": "b"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1,
+        1
+       ],
+       "payload": {
+        "t": "Café crème brûlée",
+        "tag": "a"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1,
+        2
+       ],
+       "payload": {
+        "t": [
+         "red fox",
+         "blue whale"
+        ],
+        "tag": "c"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        9,
+        9
+       ],
+       "payload": {
+        "tag": "z"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        8,
+        8
+       ],
+       "payload": {
+        "tag": "z"
+       }
+      }
+     ],
+     "update_filter": {
+      "must": [
+       {
+        "key": "tag",
+        "match": {
+         "value": "a"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 2,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 5,
+       "vector": [
+        1,
+        1
+       ],
+       "payload": {
+        "tag": "new"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        7,
+        7
+       ],
+       "payload": {
+        "tag": "z"
+       }
+      }
+     ],
+     "update_mode": "insert_only"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 6,
+       "vector": [
+        1,
+        1
+       ]
+      },
+      {
+       "id": 4,
+       "vector": [
+        6,
+        6
+       ],
+       "payload": {
+        "tag": "upd"
+       }
+      }
+     ],
+     "update_mode": "update_only"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 4,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/vectors?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 2,
+       "vector": [
+        5,
+        5
+       ]
+      },
+      {
+       "id": 3,
+       "vector": [
+        4,
+        4
+       ]
+      }
+     ],
+     "update_filter": {
+      "must": [
+       {
+        "key": "tag",
+        "match": {
+         "value": "b"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 5,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_vector": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "tag": "z"
+        },
+        "vector": [
+         9.0,
+         9.0
+        ]
+       },
+       {
+        "id": 2,
+        "payload": {
+         "t": "quick foxes JUMPED over",
+         "tag": "b"
+        },
+        "vector": [
+         5.0,
+         5.0
+        ]
+       },
+       {
+        "id": 3,
+        "payload": {
+         "t": "Café crème brûlée",
+         "tag": "a"
+        },
+        "vector": [
+         1.0,
+         1.0
+        ]
+       },
+       {
+        "id": 4,
+        "payload": {
+         "tag": "upd"
+        },
+        "vector": [
+         6.0,
+         6.0
+        ]
+       },
+       {
+        "id": 5,
+        "payload": {
+         "tag": "new"
+        },
+        "vector": [
+         1.0,
+         1.0
+        ]
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "probe_tenant_uuid",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "tenant",
+     "field_schema": {
+      "type": "keyword",
+      "is_tenant": true
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 2,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "u",
+     "field_schema": "uuid"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 4,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {
+        "tenant": "x",
+        "u": "550e8400-e29b-41d4-a716-446655440000"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0,
+        1
+       ],
+       "payload": {
+        "tenant": "y",
+        "u": "550E8400-E29B-41D4-A716-446655440000"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1,
+        1
+       ],
+       "payload": {
+        "tenant": "x",
+        "u": "not-a-uuid"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 5,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "u",
+        "match": {
+         "value": "550e8400-e29b-41d4-a716-446655440000"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       },
+       {
+        "id": 2
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "u",
+        "match": {
+         "any": [
+          "550e8400e29b41d4a716446655440000"
+         ]
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1
+       },
+       {
+        "id": 2
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "tenant",
+        "match": {
+         "value": "x"
+        }
+       }
+      ]
+     },
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "count": 2
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tenant"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "hits": [
+       {
+        "value": "x",
+        "count": 2
+       },
+       {
+        "value": "y",
+        "count": 1
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "green",
+      "optimizer_status": "ok",
+      "indexed_vectors_count": 0,
+      "points_count": 3,
+      "segments_count": 4,
+      "config": {
+       "params": {
+        "vectors": {
+         "size": 2,
+         "distance": "Dot"
+        },
+        "shard_number": 1,
+        "replication_factor": 1,
+        "write_consistency_factor": 1,
+        "on_disk_payload": true
+       },
+       "hnsw_config": {
+        "m": 16,
+        "ef_construct": 100,
+        "full_scan_threshold": 10000,
+        "max_indexing_threads": 0,
+        "on_disk": false
+       },
+       "optimizer_config": {
+        "deleted_threshold": 0.2,
+        "vacuum_min_vector_number": 1000,
+        "default_segment_number": 0,
+        "max_segment_size": null,
+        "memmap_threshold": null,
+        "indexing_threshold": 10000,
+        "flush_interval_sec": 5,
+        "max_optimization_threads": null,
+        "prevent_unoptimized": null
+       },
+       "wal_config": {
+        "wal_capacity_mb": 32,
+        "wal_segments_ahead": 0,
+        "wal_retain_closed": 1
+       },
+       "quantization_config": null
+      },
+      "payload_schema": {
+       "tenant": {
+        "data_type": "keyword",
+        "params": {
+         "type": "keyword",
+         "is_tenant": true
+        },
+        "points": 3
+       },
+       "u": {
+        "data_type": "uuid",
+        "points": 2
+       }
+      },
+      "update_queue": {
+       "length": 0
+      },
+      "created_at": "<created_at>"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ }
+]

@@ -777,6 +777,7 @@ class Simulator:
             raise fmt("data did not match any variant of untagged enum VectorStruct")
         try:
             items = self._parse_points(c, data)
+            items = self._conditional(c, data, items)
             staged = [(pid, *self._stored(c, vectors), pay) for pid, vectors, pay in items]
         except QError as e:                            # found while applying: the operation id is used
             if "dimension error" in e.message or "Conversion between" in e.message:
@@ -795,6 +796,22 @@ class Simulator:
         for pid, _, _ in items:
             c.versions[pid] = op
         return self._op_result(c, params, op)
+
+    def _conditional(self, c: QCollection, data: dict, items: list) -> list:
+        """update_filter: existing points are changed only when they match; update_mode: insert_only keeps existing
+        points as they are, update_only adds no new point (recorded on 1.18-1.20)."""
+        mode = data.get("update_mode")
+        uf = data.get("update_filter")
+        pred = qfilter.compile_filter(uf, c.payload_schema, self.major) if uf else None
+        out = []
+        for item in items:
+            old = c.core.points.get(item[0])
+            if old is not None and (mode == "insert_only" or (pred is not None and not pred(old))):
+                continue
+            if old is None and mode == "update_only":
+                continue
+            out.append(item)
+        return out
 
     def _selected_ids(self, c: QCollection, data: dict) -> list:
         if data.get("points") == []:
@@ -873,10 +890,14 @@ class Simulator:
     def _update_vectors(self, name, data, params, raw):
         c = self._get(name)
         staged, missing = [], None
+        uf = data.get("update_filter")
+        pred = qfilter.compile_filter(uf, c.payload_schema, self.major) if uf else None
         for n, p in enumerate(data.get("points", [])):
             pid = parse_id(p.get("id"))
             if pid not in c.core.points:
                 missing = pid if missing is None else missing
+                continue
+            if pred is not None and not pred(c.core.points[pid]):
                 continue
             vectors = self._point_vectors(c, p.get("vector"), f"points[{n}].vector")
             self._stored(c, vectors, named=False)

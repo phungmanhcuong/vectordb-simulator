@@ -10,7 +10,11 @@ from __future__ import annotations
 import datetime
 import math
 import re
+import unicodedata
+import uuid
 from typing import Any, Callable
+
+from .stem import stem
 
 
 class FilterError(Exception):
@@ -133,6 +137,8 @@ def _match_kind(m) -> str:
             return "value"
         if isinstance(m.get("text"), str):
             return "text"
+        if isinstance(m.get("text_any"), str):
+            return "text_any"
         if isinstance(m.get("phrase"), str):
             return "phrase"
         for k in ("any", "except"):
@@ -249,28 +255,83 @@ def _check_condition(c, path: str, version: tuple = (1, 20)):
 
 
 # ---- running a filter ----------------------------------------------------------------------------------------
+def _fold(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+
+
+def _words(text: str, params: dict) -> list:
+    t = text.lower() if params.get("lowercase", True) else text
+    if params.get("ascii_folding"):
+        t = _fold(t)
+    words = t.split() if params.get("tokenizer", "word") == "whitespace" else re.findall(r"\w+", t)
+    st = params.get("stemmer")
+    if isinstance(st, dict) and str(st.get("language", "")).lower() in ("english", "en"):
+        words = [stem(w) for w in words]
+    return words
+
+
 def tokens(text: str, params: dict | None = None) -> list:
+    """The tokens a full-text index keeps for a document value, in order (prefix tokenizer: every prefix)."""
     params = params or {}
-    low = params.get("lowercase", True)
-    words = re.findall(r"\w+", text.lower() if low else text)
     lo, hi = params.get("min_token_len"), params.get("max_token_len")
+    words = _words(text, params)
+    if params.get("tokenizer") == "prefix":
+        out = []
+        for w in words:
+            for n in range(lo or 1, min(len(w), hi or len(w)) + 1):
+                out.append(w[:n])
+        return out
     return [w for w in words if (lo is None or len(w) >= lo) and (hi is None or len(w) <= hi)]
 
 
-def _match(cond: dict, vals: list, text_params, version: tuple = (1, 20)) -> bool:
+def query_tokens(text: str, params: dict | None = None) -> list:
+    """The tokens of a query string (prefix tokenizer: each word cut to max_token_len, not expanded)."""
+    params = params or {}
+    lo, hi = params.get("min_token_len"), params.get("max_token_len")
+    words = _words(text, params)
+    if params.get("tokenizer") == "prefix":
+        return [w[:hi] if hi else w for w in words if lo is None or len(w) >= lo]
+    return [w for w in words if (lo is None or len(w) >= lo) and (hi is None or len(w) <= hi)]
+
+
+def _consecutive(want: list, have: list) -> bool:
+    n = len(want)
+    return n > 0 and any(have[i:i + n] == want for i in range(len(have) - n + 1))
+
+
+def _canon_uuid(v):
+    try:
+        return str(uuid.UUID(v)) if isinstance(v, str) else v
+    except ValueError:
+        return v
+
+
+def _match(cond: dict, vals: list, text_params, version: tuple = (1, 20), index: dict | None = None) -> bool:
     kind = _match_kind(cond)
+    if (index or {}).get("data_type") == "uuid" and kind in ("value", "any", "except"):
+        vals = [_canon_uuid(v) for v in vals]
+        cond = {k: ([_canon_uuid(x) for x in v] if isinstance(v, list) else _canon_uuid(v)) for k, v in cond.items()}
     if kind == "value":
         return any(_same(v, cond["value"]) for v in vals)
     if kind == "any":
         return any(_same(v, x) for v in vals for x in cond["any"])
     if kind == "except":
         return any(not any(_same(v, x) for x in cond["except"]) for v in vals)
+    texts = [v for v in vals if isinstance(v, str)]
+    if text_params is None and version < (1, 19):        # 1.18 without a text index: case-sensitive substrings
+        if kind == "text_any":
+            return any(w in v for v in texts for w in cond["text_any"].split())
+        return any(cond[kind] in v for v in texts)
     if kind == "text":
-        if text_params is None and version < (1, 19):          # 1.18 without a text index: a plain substring
-            return any(isinstance(v, str) and cond["text"] in v for v in vals)
-        want = set(tokens(cond["text"], text_params))
-        return any(isinstance(v, str) and want <= set(tokens(v, text_params)) for v in vals)
-    raise NotImplementedError("match phrase")
+        want = set(query_tokens(cond["text"], text_params))
+        return any(want <= set(tokens(v, text_params)) for v in texts)
+    if kind == "text_any":
+        want = set(query_tokens(cond["text_any"], text_params))
+        return any(want & set(tokens(v, text_params)) for v in texts)
+    if text_params is not None and not text_params.get("phrase_matching"):
+        return False                                       # an index without phrase_matching finds no phrase
+    want = query_tokens(cond["phrase"], text_params)
+    return any(_consecutive(want, tokens(v, text_params)) for v in texts)
 
 
 def _range(cond: dict, vals: list) -> bool:
@@ -328,7 +389,8 @@ def _field(cond: dict, payload: dict, indexes: dict, version: tuple = (1, 20)) -
     vals = values(payload, key)
     if "match" in cond:
         index = indexes.get(key) or {}
-        return _match(cond["match"], vals, index.get("params") if index.get("data_type") == "text" else None, version)
+        text_params = (index.get("params") or {"type": "text"}) if index.get("data_type") == "text" else None
+        return _match(cond["match"], vals, text_params, version, index)
     if "range" in cond:
         return _range(cond["range"], vals)
     if "values_count" in cond:
