@@ -103,6 +103,17 @@ def value_end(raw: str, path: list) -> int | None:
     dec = json.JSONDecoder()
     i = _skip(raw, 0)
     for depth, key in enumerate(path):
+        if isinstance(key, int):
+            if i >= len(raw) or raw[i] != "[":
+                return None
+            i = _skip(raw, i + 1)
+            for _ in range(key):
+                _, i = dec.raw_decode(raw, i)
+                i = _skip(raw, i)
+                i = _skip(raw, i + 1)          # the comma
+            if depth == len(path) - 1:
+                return dec.raw_decode(raw, i)[1]
+            continue
         if i >= len(raw) or raw[i] != "{":
             return None
         i = _skip(raw, i + 1)
@@ -222,6 +233,7 @@ class Simulator:
             self._get(name)
             return 200, {"aliases": [{"alias_name": a, "collection_name": c} for a, c in self.aliases.items()
                                      if c == name]}
+        self._check_filters(method, rest, data, raw)
         handler = {
             ("PUT", "points"): self._upsert, ("POST", "points"): self._retrieve,
             ("POST", "points/delete"): self._delete, ("POST", "points/payload"): self._set_payload,
@@ -242,6 +254,26 @@ class Simulator:
             c.payload_schema.pop(rest[1], None)
             return 200, self._op_result(c, params)
         raise QError(404, "")
+
+    REQUEST_NAMES = {"points/scroll": "scroll_request", "points/count": "count_request",
+                     "points/search": "search_request", "points/query": "query_request",
+                     "points/delete": "points_selector", "points/search/batch": "search_request",
+                     "points/query/batch": "query_request"}
+
+    def _check_filters(self, method, rest, data, raw):
+        if not isinstance(data, dict):
+            return
+        where = "/".join(rest)
+        bodies = [(data, ["filter"])]
+        if isinstance(data.get("searches"), list):
+            bodies = [(s, ["searches", n, "filter"]) for n, s in enumerate(data["searches"]) if isinstance(s, dict)]
+        for body, path in bodies:
+            try:
+                qfilter.check_filter(body.get("filter"), version=self.major)
+            except qfilter.FilterError as e:
+                if e.kind == "format":
+                    raise fmt(e.message + column(raw, path)) from None
+                raise invalid([f"{self.REQUEST_NAMES.get(where, 'request')}.{e.path}: {e.message}"]) from None
 
     # ---- collections -----------------------------------------------------------------------------------------
     def _get(self, name: str) -> QCollection:
@@ -367,8 +399,8 @@ class Simulator:
                 raise wrong("Not existing vector name error: ")
             return {"": vector}
         if isinstance(vector, dict):
-            if c.unnamed and vector:
-                raise wrong(f"Not existing vector name error: {next(iter(vector))}")
+            if c.unnamed and set(vector) - {""}:
+                raise wrong(f"Not existing vector name error: {next(k for k in vector if k)}")
             for k, v in vector.items():
                 if isinstance(v, list) and not v:
                     raise invalid([f"{where}.vector.{k}: dense vector must not be empty"])
@@ -395,6 +427,14 @@ class Simulator:
         elif "batch" in data:
             b = data["batch"]
             ids, vecs, pays = b.get("ids", []), b.get("vectors"), b.get("payloads")
+            columns = list(vecs.values()) if isinstance(vecs, dict) else [vecs]
+            for col in columns:
+                if isinstance(col, list) and any(x is None for x in col):
+                    raise fmt("data did not match any variant of untagged enum BatchVectorStruct")
+                if isinstance(col, list) and len(col) != len(ids):
+                    raise invalid([f"batch.batch: number of ids and vectors must be equal ({len(ids)} != {len(col)})"])
+            if isinstance(pays, list) and len(pays) != len(ids):
+                raise invalid([f"batch.batch: number of ids and payloads must be equal ({len(ids)} != {len(pays)})"])
             if isinstance(vecs, dict):
                 vecs = [{k: v[i] for k, v in vecs.items()} for i in range(len(ids))]
             items = [(i, (vecs or [None] * len(ids))[n], (pays or [None] * len(ids))[n]) for n, i in enumerate(ids)]
@@ -433,7 +473,7 @@ class Simulator:
         if "points" in data:
             return [pid for pid in (parse_id(i) for i in data["points"]) if pid in c.core.points]
         if "filter" in data:
-            pred = qfilter.compile_filter(data["filter"])
+            pred = qfilter.compile_filter(data["filter"], c.payload_schema, self.major)
             return [p.id for p in c.core.points.values() if pred(p)]
         raise fmt("data did not match any variant of untagged enum PointsSelector")
 
@@ -449,73 +489,79 @@ class Simulator:
             c.versions.pop(pid, None)
         return self._op_result(c, params)
 
-    def _payload_targets(self, c: QCollection, data: dict) -> list:
+    def _payload_targets(self, c: QCollection, data: dict) -> tuple:
+        """(points that exist, the first id that does not). Real Qdrant changes the points that exist and then
+        answers 404 for the first missing one; the operation id is used either way."""
         if "points" in data:
             ids = [parse_id(i) for i in data["points"]]
-            for pid in ids:
-                if pid not in c.core.points:
-                    raise not_found(f"No point with id {pid} found")
-            return ids
-        return self._selected_ids(c, data)
+            missing = next((pid for pid in ids if pid not in c.core.points), None)
+            return [pid for pid in ids if pid in c.core.points], missing
+        return self._selected_ids(c, data), None
+
+    def _finish(self, c: QCollection, params: dict, ids: list, missing) -> dict:
+        res = self._op_result(c, params)
+        self._touch(c, ids, res["operation_id"])
+        if missing is not None:
+            raise not_found(f"No point with id {missing} found")
+        return res
 
     def _set_payload(self, name, data, params, raw):
         c = self._get(name)
-        ids = self._payload_targets(c, data)
+        ids, missing = self._payload_targets(c, data)
         for pid in ids:
-            c.core.set_payload(pid, data.get("payload") or {}, key=data.get("key"))
-        res = self._op_result(c, params)
-        self._touch(c, ids, res["operation_id"])
-        return res
+            if data.get("key"):
+                qfilter.set_at(c.core.points[pid].payload, data["key"], data.get("payload") or {})
+            else:
+                c.core.set_payload(pid, data.get("payload") or {})
+        return self._finish(c, params, ids, missing)
 
     def _overwrite_payload(self, name, data, params, raw):
         c = self._get(name)
-        ids = self._payload_targets(c, data)
+        ids, missing = self._payload_targets(c, data)
         for pid in ids:
             c.core.set_payload(pid, data.get("payload") or {}, replace=True)
-        res = self._op_result(c, params)
-        self._touch(c, ids, res["operation_id"])
-        return res
+        return self._finish(c, params, ids, missing)
 
     def _delete_keys(self, name, data, params, raw):
         c = self._get(name)
-        ids = self._payload_targets(c, data)
+        ids, missing = self._payload_targets(c, data)
         for pid in ids:
             for key in data.get("keys", []):
                 qfilter.delete_key(c.core.points[pid].payload, key)
-        res = self._op_result(c, params)
-        self._touch(c, ids, res["operation_id"])
-        return res
+        return self._finish(c, params, ids, missing)
 
     def _clear_payload(self, name, data, params, raw):
         c = self._get(name)
-        ids = self._payload_targets(c, data)
+        ids, missing = self._payload_targets(c, data)
         for pid in ids:
             c.core.points[pid].payload = {}
-        res = self._op_result(c, params)
-        self._touch(c, ids, res["operation_id"])
-        return res
+        return self._finish(c, params, ids, missing)
 
     def _update_vectors(self, name, data, params, raw):
         c = self._get(name)
-        staged = []
+        staged, missing = [], None
         for n, p in enumerate(data.get("points", [])):
             pid = parse_id(p.get("id"))
+            if pid not in c.core.points:
+                missing = pid if missing is None else missing
+                continue
             vectors = self._point_vectors(c, p.get("vector"), f"points[{n}].vector")
             self._check_dims(c, vectors)
-            if pid not in c.core.points:
-                raise not_found(f"No point with id {pid} found")
             staged.append((pid, vectors))
         for pid, vectors in staged:
             old = c.core.points[pid]
             c.core.upsert([(pid, vectors, old.payload)], merge_vectors=True)
-        res = self._op_result(c, params)
-        self._touch(c, [pid for pid, _ in staged], res["operation_id"])
-        return res
+        return self._finish(c, params, [pid for pid, _ in staged], missing)
 
     def _delete_vectors(self, name, data, params, raw):
         c = self._get(name)
-        ids = self._selected_ids(c, data)
-        names = data.get("vector", [])
+        if "points" in data:
+            ids = [parse_id(i) for i in data["points"]]
+            missing = next((pid for pid in ids if pid not in c.core.points), None)
+            ids = [pid for pid in ids if pid in c.core.points]
+        else:
+            ids, missing = self._selected_ids(c, data), None
+        names = data.get("vector", data.get("vectors", []))
         for n in names:
             if n not in c.vectors:
                 raise wrong(f"Not existing vector name error: {n}")
@@ -523,9 +569,7 @@ class Simulator:
             p = c.core.points[pid]
             for n in names:
                 p.vectors.pop(n, None)
-        res = self._op_result(c, params)
-        self._touch(c, ids, res["operation_id"])
-        return res
+        return self._finish(c, params, ids, missing)
 
     def _batch(self, name, data, params, raw):
         out = []
@@ -546,6 +590,7 @@ class Simulator:
         kind = schema if isinstance(schema, str) else (schema or {}).get("type")
         c.payload_schema[data.get("field_name")] = {"data_type": kind,
                                                     **({"params": schema} if isinstance(schema, dict) else {})}
+        c.next_op()                                    # recorded: creating an index takes two operation ids
         return self._op_result(c, params)
 
     # ---- reading points --------------------------------------------------------------------------------------
@@ -565,7 +610,7 @@ class Simulator:
 
     @staticmethod
     def _render_vectors(c: QCollection, point, with_vector):
-        if not with_vector:
+        if with_vector is None or with_vector is False:
             return None
         if c.no_vectors:
             return {}
@@ -580,8 +625,7 @@ class Simulator:
         try:
             pid = parse_id(int(raw_id) if raw_id.isdigit() else raw_id)
         except QError:
-            raise fmt(f"value {raw_id} is not a valid point ID, valid values are either an unsigned integer or a "
-                      "UUID") from None
+            raise wrong(f'Can not recognize "{raw_id}" as point id') from None
         p = c.core.points.get(pid)
         if p is None:
             raise not_found(f"Point with id {raw_id} does not exists!")
@@ -601,8 +645,10 @@ class Simulator:
 
     def _scroll(self, name, data, params, raw):
         c = self._get(name)
-        pred = qfilter.compile_filter(data.get("filter"))
+        pred = qfilter.compile_filter(data.get("filter"), c.payload_schema, self.major)
         limit = data.get("limit", 10)
+        if data.get("order_by") is not None:
+            return self._scroll_ordered(c, data, pred, limit)
         pts = sorted((p for p in c.core.points.values() if pred(p)), key=lambda p: id_order(p.id))
         if data.get("offset") is not None:
             start = id_order(parse_id(data["offset"]))
@@ -612,9 +658,53 @@ class Simulator:
                                         with_vector=data.get("with_vector", False)) for p in page],
                 "next_page_offset": rest[0].id if rest else None}
 
+    def _scroll_ordered(self, c: QCollection, data: dict, pred, limit: int) -> dict:
+        ob = data["order_by"]
+        ob = {"key": ob} if isinstance(ob, str) else ob
+        key, desc = ob.get("key"), ob.get("direction", "asc") == "desc"
+        index = c.payload_schema.get(key) or {}
+        kind = index.get("data_type")
+        if kind not in ("integer", "float", "datetime"):
+            raise wrong(f"No range index for `order_by` key: `{key}`. Please create one to use `order_by`. Check "
+                        "https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which payload schemas "
+                        "support Range conditions")
+        if data.get("offset") is not None:
+            raise wrong("Cannot use an `offset` when using `order_by`. The alternative for paging is to use "
+                        "`order_by.start_from` and a filter to exclude the IDs that you've already seen for the "
+                        "`order_by.start_from` value")
+
+        def value_of(v):
+            if kind == "datetime":
+                return qfilter.parse_datetime(v) if isinstance(v, str) else None
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                return None
+            if kind == "integer":
+                return v if isinstance(v, int) else None
+            return float(v)
+        rows = []
+        for p in c.core.points.values():
+            if not pred(p):
+                continue
+            for v in qfilter.values(p.payload, key):
+                ov = value_of(v)
+                if ov is not None:
+                    rows.append((ov, p))
+        start = ob.get("start_from")
+        if start is not None:
+            s = qfilter.parse_datetime(start) if isinstance(start, str) else start
+            rows = [r for r in rows if (r[0] <= s if desc else r[0] >= s)]
+        rows.sort(key=lambda r: (-r[0] if desc else r[0], id_order(r[1].id)))
+        out = []
+        for ov, p in rows[:limit]:
+            item = self._render(c, p, with_payload=data.get("with_payload", True),
+                                with_vector=data.get("with_vector", False))
+            item["order_value"] = ov
+            out.append(item)
+        return {"points": out, "next_page_offset": None}
+
     def _count(self, name, data, params, raw):
         c = self._get(name)
-        return {"count": c.core.count(qfilter.compile_filter(data.get("filter")))}
+        return {"count": c.core.count(qfilter.compile_filter(data.get("filter"), c.payload_schema, self.major))}
 
     def _space_and_vector(self, c: QCollection, vector, using=None):
         if isinstance(vector, dict) and "vector" in vector:
@@ -630,7 +720,7 @@ class Simulator:
         return space, vector
 
     def _hits(self, c: QCollection, space, vector, data, exclude=None):
-        pred = qfilter.compile_filter(data.get("filter"))
+        pred = qfilter.compile_filter(data.get("filter"), c.payload_schema, self.major)
         where = pred if exclude is None else (lambda p: p.id != exclude and pred(p))
         metric = DISTANCES[c.vectors[space]["distance"]]
         threshold = data.get("score_threshold")
@@ -677,7 +767,7 @@ class Simulator:
                 raise NotSimulated(f"query {list(q)}")
         using = data.get("using")
         if q is None:
-            pred = qfilter.compile_filter(data.get("filter"))
+            pred = qfilter.compile_filter(data.get("filter"), c.payload_schema, self.major)
             pts = sorted((p for p in c.core.points.values() if pred(p)), key=lambda p: id_order(p.id))
             off, limit = data.get("offset") or 0, data.get("limit", 10)
             return [self._render(c, p, with_payload=data.get("with_payload", False),

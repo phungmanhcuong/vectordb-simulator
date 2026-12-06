@@ -1,0 +1,5655 @@
+[
+ {
+  "name": "upsert_points_overwrite_replaces_payload",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Upserting an existing point replaces the entire payload and vector rather than merging, and omitting payload or setting it to null yields empty payload {}; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "a": 1,
+        "b": 2
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": null
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {
+        "c": 3
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/1"
+   }
+  ]
+ },
+ {
+  "name": "upsert_batch_columnar_and_null_payloads",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection",
+   "c2": "collection"
+  },
+  "expect": "Batch upsert accepts null entries in payloads, omitting payloads on re-upsert wipes existing payload, and named-vector batch can omit optional vector columns; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "batch": {
+      "ids": [
+       1,
+       2,
+       3
+      ],
+      "vectors": [
+       [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ]
+      ],
+      "payloads": [
+       {
+        "k": "v1"
+       },
+       null,
+       {}
+      ]
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "batch": {
+      "ids": [
+       1
+      ],
+      "vectors": [
+       [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "v1": {
+       "size": 2,
+       "distance": "Cosine"
+      },
+      "v2": {
+       "size": 2,
+       "distance": "Euclid"
+      }
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}/points?wait=true",
+    "body": {
+     "batch": {
+      "ids": [
+       10,
+       20
+      ],
+      "vectors": {
+       "v1": [
+        [
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0
+        ]
+       ]
+      },
+      "payloads": [
+       {
+        "n": 10
+       },
+       null
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c2}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "upsert_duplicate_ids_points_and_batch",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Duplicate point IDs within a single points array or a single batch request resolve last-write-wins without duplicating count; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Euclid"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "ver": 1,
+        "extra": "gone"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        2.0,
+        0.0
+       ],
+       "payload": {
+        "ver": 1
+       }
+      },
+      {
+       "id": 1,
+       "vector": [
+        3.0,
+        0.0
+       ],
+       "payload": {
+        "ver": 2
+       }
+      },
+      {
+       "id": 1,
+       "vector": [
+        4.0,
+        0.0
+       ],
+       "payload": {
+        "ver": 3
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "batch": {
+      "ids": [
+       2,
+       3,
+       2
+      ],
+      "vectors": [
+       [
+        5.0,
+        0.0
+       ],
+       [
+        6.0,
+        0.0
+       ],
+       [
+        7.0,
+        0.0
+       ]
+      ],
+      "payloads": [
+       {
+        "ver": 2
+       },
+       {
+        "ver": 1
+       },
+       {
+        "ver": 3
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "uuid_forms_normalization_and_scroll_order",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Uppercase, hyphenless, and canonical UUIDs refer to the same point normalized to lowercase hyphenated form, and scroll orders all uint64 IDs numerically before UUIDs lexicographically; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 10,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "kind": "u10"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "kind": "u2"
+       }
+      },
+      {
+       "id": "550E8400-E29B-41D4-A716-446655440000",
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "kind": "upper"
+       }
+      },
+      {
+       "id": "550e8400e29b41d4a716446655440001",
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "kind": "nohyphen"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": "550e8400e29b41d4a716446655440000",
+       "vector": [
+        0.0,
+        1.0
+       ],
+       "payload": {
+        "kind": "overwritten"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/550E8400-E29B-41D4-A716-446655440000"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "upsert_id_zero_large_u64_and_zero_vector",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Point ID 0, integers exceeding 2^53 (9007199254740993), and all-zero vectors in a Cosine collection must be preserved without falsy-ID bugs, float rounding, or division-by-zero errors; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 0,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "label": "zero"
+       }
+      },
+      {
+       "id": 9007199254740993,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "label": "big"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/0"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/9007199254740993"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "retrieve_defaults_dedup_and_get_point",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "GET /points/{id} returns both payload and vector by default, whereas POST /points defaults to with_payload=true and with_vector=false, deduplicates repeated IDs, and silently skips missing IDs; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        0.25,
+        0.5,
+        0.25,
+        0.5
+       ],
+       "payload": {
+        "city": "Berlin",
+        "pop": 3700000
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/1"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1,
+      1,
+      999
+     ],
+     "with_payload": false,
+     "with_vector": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      888,
+      999
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "retrieve_with_payload_variants",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Tests all with_payload forms (bool, list, empty list, include, exclude) including nested paths, array-of-objects subkeys, and nonexistent keys; empty list [] must return {} not full payload or null; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": 1,
+        "b": {
+         "x": 10,
+         "y": 20,
+         "z": {
+          "k": 3
+         }
+        },
+        "arr": [
+         {
+          "n": 1,
+          "m": 2
+         },
+         {
+          "n": 3,
+          "m": 4
+         }
+        ],
+        "c": "keep"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ],
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ],
+     "with_payload": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ],
+     "with_payload": [
+      "a",
+      "b.x",
+      "missing"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ],
+     "with_payload": {
+      "include": [
+       "b.z.k",
+       "arr.n"
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ],
+     "with_payload": {
+      "exclude": [
+       "b.y",
+       "c",
+       "arr.m",
+       "missing"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "retrieve_with_vector_named_variants",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Tests with_vector true, false, specific named lists, empty list [], missing vector on a point, and point with empty vector map {}; emulators often mishandle [] as falsy or error when a point lacks a requested named vector; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "dense": {
+       "size": 4,
+       "distance": "Cosine"
+      },
+      "tiny": {
+       "size": 2,
+       "distance": "Dot"
+      }
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "dense": [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "tiny": [
+         0.5,
+         0.5
+        ]
+       },
+       "payload": {
+        "p": 1
+       }
+      },
+      {
+       "id": 2,
+       "vector": {
+        "dense": [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ]
+       },
+       "payload": {
+        "p": 2
+       }
+      },
+      {
+       "id": 3,
+       "vector": {},
+       "payload": {
+        "p": 3
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ],
+     "with_payload": false,
+     "with_vector": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ],
+     "with_payload": false,
+     "with_vector": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ],
+     "with_payload": false,
+     "with_vector": [
+      "tiny"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ],
+     "with_payload": false,
+     "with_vector": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      2
+     ],
+     "with_payload": false,
+     "with_vector": [
+      "tiny"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/3"
+   }
+  ]
+ },
+ {
+  "name": "get_point_missing_and_invalid_ids",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "GET of missing point returns 404, invalid non-UUID or negative path ID returns 400, and missing collection returns 404; error messages and codes should match across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/999"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/not-a-uuid"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/-1"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/points/1"
+   }
+  ]
+ },
+ {
+  "name": "delete_points_by_ids_filter_and_empty_filter",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Deleting nonexistent IDs succeeds idempotently, deleting by filter removes only matches, and deleting with an empty filter {} removes all remaining points; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "g": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "g": "b"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "g": "b"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "g": "c"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      1,
+      999
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "g",
+        "match": {
+         "value": "b"
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "filter": {}
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "set_payload_shallow_merge_vs_key_path",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "set_payload without key performs a shallow top-level merge (replacing nested object 'a' wholesale), whereas set_payload with key='a' merges inside 'a', and nested key='deep.sub' creates intermediate objects; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": {
+         "x": 1,
+         "y": 2
+        },
+        "keep": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": {
+         "x": 1,
+         "y": 2
+        },
+        "keep": true
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "target"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "a": {
+       "z": 3
+      }
+     },
+     "points": [
+      1
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "z": 3
+     },
+     "key": "a",
+     "points": [
+      2
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "leaf": 9
+     },
+     "key": "deep.sub",
+     "filter": {
+      "must": [
+       {
+        "key": "tag",
+        "match": {
+         "value": "target"
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "set_payload_key_on_scalar_and_missing_point",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "set_payload with key targeting an existing scalar field or deep path through a scalar replaces the non-object value with an object, and targeting a missing point ID succeeds as a no-op; edge-case behavior on scalar replacement is worth checking across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "meta": "plain_string",
+        "num": 42
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "sub": 1
+     },
+     "key": "meta",
+     "points": [
+      1
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "inner": 2
+     },
+     "key": "num.child",
+     "points": [
+      1
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "ghost": true
+     },
+     "points": [
+      999
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "overwrite_payload_by_ids_and_filter",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "PUT /points/payload replaces the entire payload by IDs or filter (including replacing with empty {}) without modifying vectors or unmatched points; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": 1,
+        "b": 2
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0
+       ],
+       "payload": {
+        "a": 1,
+        "wipe": true
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.5,
+        0.5
+       ],
+       "payload": {
+        "a": 2
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "only": "new"
+     },
+     "points": [
+      1
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {},
+     "filter": {
+      "must": [
+       {
+        "key": "wipe",
+        "match": {
+         "value": true
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_payload_nested_keys_and_array_wildcard",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Deleting a nested leaf preserves the empty parent object {}, items[].k removes k from array elements while items.k does not descend into arrays, and missing paths are ignored; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": {
+         "b": 1,
+         "c": 2
+        },
+        "solo": {
+         "leaf": 9
+        },
+        "items": [
+         {
+          "k": 1,
+          "v": 2
+         },
+         {
+          "k": 3,
+          "v": 4
+         }
+        ],
+        "keep": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0
+       ],
+       "payload": {
+        "items": [
+         {
+          "k": 5,
+          "v": 6
+         }
+        ],
+        "tag": "f"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/delete?wait=true",
+    "body": {
+     "keys": [
+      "a.b",
+      "solo.leaf",
+      "items[].k",
+      "missing.deep"
+     ],
+     "points": [
+      1
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/delete?wait=true",
+    "body": {
+     "keys": [
+      "items.k",
+      "tag"
+     ],
+     "filter": {
+      "must": [
+       {
+        "key": "tag",
+        "match": {
+         "value": "f"
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "clear_payload_by_ids_and_filter",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "clear_payload resets payload to {} (not null) for matched points by IDs or filter, ignores missing IDs, and leaves vectors intact; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "x": 1
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0
+       ],
+       "payload": {
+        "x": 2,
+        "grp": "del"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        1.0
+       ],
+       "payload": {
+        "x": 3,
+        "grp": "keep"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/clear?wait=true",
+    "body": {
+     "points": [
+      1,
+      999
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/clear?wait=true",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "grp",
+        "match": {
+         "value": "del"
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "update_named_and_unnamed_vectors",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection",
+   "c2": "collection"
+  },
+  "expect": "PUT /points/vectors adds or replaces only specified named vectors without touching other vectors or payload, ignores nonexistent point IDs rather than creating them, and accepts both array and empty-string map for unnamed vectors; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "v1": {
+       "size": 4,
+       "distance": "Cosine"
+      },
+      "v2": {
+       "size": 2,
+       "distance": "Dot"
+      }
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "v1": [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "payload": {
+        "stay": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/vectors?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "v2": [
+         0.25,
+         0.75
+        ]
+       }
+      },
+      {
+       "id": 999,
+       "vector": {
+        "v2": [
+         1.0,
+         0.0
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Euclid"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        1.0
+       ],
+       "payload": {
+        "k": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}/points/vectors?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        2.0,
+        3.0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}/points/vectors?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "": [
+         4.0,
+         5.0
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/points/1"
+   }
+  ]
+ },
+ {
+  "name": "delete_named_vectors_by_ids_and_filter",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Deleting named vectors by IDs or filter removes only those vectors while keeping the point alive even when all its vectors are deleted, reflected immediately in has_vector filters; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "v1": {
+       "size": 4,
+       "distance": "Cosine"
+      },
+      "v2": {
+       "size": 2,
+       "distance": "Dot"
+      }
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "v1": [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "v2": [
+         1.0,
+         0.0
+        ]
+       },
+       "payload": {
+        "t": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": {
+        "v1": [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        "v2": [
+         0.0,
+         1.0
+        ]
+       },
+       "payload": {
+        "t": "b"
+       }
+      },
+      {
+       "id": 3,
+       "vector": {
+        "v1": [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        "v2": [
+         1.0,
+         1.0
+        ]
+       },
+       "payload": {
+        "t": "c"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/vectors/delete?wait=true",
+    "body": {
+     "vectors": [
+      "v2"
+     ],
+     "points": [
+      1,
+      999
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/vectors/delete?wait=true",
+    "body": {
+     "vectors": [
+      "v1"
+     ],
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "value": "b"
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/vectors/delete?wait=true",
+    "body": {
+     "vectors": [
+      "v1",
+      "v2"
+     ],
+     "points": [
+      3
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "has_vector": "v1"
+       }
+      ]
+     },
+     "limit": 10,
+     "with_payload": false,
+     "with_vector": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must_not": [
+       {
+        "has_vector": "v1"
+       },
+       {
+        "has_vector": "v2"
+       }
+      ]
+     },
+     "limit": 10,
+     "with_payload": false,
+     "with_vector": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "batch_update_all_operations_in_order",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "POST /points/batch executes all 8 operation types sequentially so later ops observe earlier ones and returns an array of 8 UpdateResult objects; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "v1": {
+       "size": 2,
+       "distance": "Dot"
+      },
+      "v2": {
+       "size": 2,
+       "distance": "Euclid"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "upsert": {
+        "points": [
+         {
+          "id": 1,
+          "vector": {
+           "v1": [
+            1.0,
+            0.0
+           ]
+          },
+          "payload": {
+           "a": {
+            "x": 1,
+            "y": 2
+           }
+          }
+         },
+         {
+          "id": 2,
+          "vector": {
+           "v1": [
+            0.0,
+            1.0
+           ],
+           "v2": [
+            2.0,
+            0.0
+           ]
+          },
+          "payload": {
+           "old": true
+          }
+         },
+         {
+          "id": 3,
+          "vector": {
+           "v1": [
+            1.0,
+            1.0
+           ]
+          },
+          "payload": {
+           "temp": 1
+          }
+         },
+         {
+          "id": 4,
+          "vector": {
+           "v1": [
+            0.0,
+            0.0
+           ]
+          },
+          "payload": {
+           "bye": 1
+          }
+         }
+        ]
+       }
+      },
+      {
+       "set_payload": {
+        "payload": {
+         "z": 3
+        },
+        "key": "a",
+        "points": [
+         1
+        ]
+       }
+      },
+      {
+       "overwrite_payload": {
+        "payload": {
+         "fresh": true
+        },
+        "points": [
+         2
+        ]
+       }
+      },
+      {
+       "delete_payload": {
+        "keys": [
+         "a.x"
+        ],
+        "points": [
+         1
+        ]
+       }
+      },
+      {
+       "clear_payload": {
+        "points": [
+         3
+        ]
+       }
+      },
+      {
+       "update_vectors": {
+        "points": [
+         {
+          "id": 1,
+          "vector": {
+           "v2": [
+            9.0,
+            9.0
+           ]
+          }
+         }
+        ]
+       }
+      },
+      {
+       "delete_vectors": {
+        "vectors": [
+         "v1"
+        ],
+        "points": [
+         2
+        ]
+       }
+      },
+      {
+       "delete": {
+        "points": [
+         4
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "scroll_pagination_inclusive_offset_and_boundary",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Scroll offset is inclusive, exact-limit last page returns next_page_offset=null (no trailing empty page), offset between IDs starts at the next higher ID, and offset past max returns empty points with null next_page_offset; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 40,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "i": 4
+       }
+      },
+      {
+       "id": 10,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "i": 1
+       }
+      },
+      {
+       "id": 30,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "i": 3
+       }
+      },
+      {
+       "id": 20,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "i": 2
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "offset": 30,
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "offset": 25,
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "offset": 41,
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 3,
+     "offset": 10,
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "scroll_order_by_int_float_and_array_values",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "order_by excludes points missing or null for the field, returns next_page_offset=null even when more points remain, supports inclusive start_from in asc/desc, and handles array-valued fields (repeated per value vs deduped is a subtle point to verify across 1.18-1.20).",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "rank",
+     "field_schema": "integer"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "score",
+     "field_schema": "float"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "rank": 20,
+        "score": -2.5
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "rank": -5,
+        "score": 3.5
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "rank": 10,
+        "score": 0.0
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "rank": null,
+        "score": 1.25
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "score": -1.0
+       }
+      },
+      {
+       "id": 6,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "rank": [
+         2,
+         30
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "order_by": "rank",
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "order_by": {
+      "key": "rank",
+      "direction": "desc",
+      "start_from": 20
+     },
+     "limit": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "order_by": {
+      "key": "score",
+      "direction": "asc",
+      "start_from": -1.0
+     },
+     "limit": 3
+    }
+   }
+  ]
+ },
+ {
+  "name": "scroll_order_by_datetime_and_error_cases",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "order_by on an indexed datetime field sorts by UTC instant across offsets, while order_by on an unindexed field or combined with offset returns 400; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "ts",
+     "field_schema": "datetime"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "ts": "2024-03-01T12:00:00Z",
+        "unindexed": 1
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "ts": "2024-03-01T10:30:00-02:00",
+        "unindexed": 2
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "ts": "2024-03-01T13:00:00+02:00",
+        "unindexed": 3
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "order_by": {
+      "key": "ts",
+      "direction": "asc"
+     },
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "order_by": {
+      "key": "ts",
+      "direction": "asc",
+      "start_from": "2024-03-01T12:00:00Z"
+     },
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "order_by": "unindexed",
+     "limit": 10
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "order_by": "ts",
+     "offset": 1,
+     "limit": 10
+    }
+   }
+  ]
+ },
+ {
+  "name": "count_empty_exact_approx_and_filters",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Count returns 0 on an empty collection, defaults exact=true, handles exact=false, empty filter {}, selective filter, and updates accurately after deletes; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {}
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "c": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "c": "a"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "c": "b"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "c": "b"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "filter": {},
+     "exact": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "c",
+        "match": {
+         "value": "a"
+        }
+       }
+      ]
+     },
+     "exact": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      1,
+      3
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "c",
+        "match": {
+         "value": "a"
+        }
+       }
+      ]
+     },
+     "exact": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_boolean_nesting_empty_and_shorthand",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Qdrant accepts single-object shorthand for must/should/must_not, treats empty should:[] and empty must:[] as matching all points (not zero!), and supports deeply nested Filter objects inside must_not; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": 1,
+        "b": 1
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": 1,
+        "b": 2
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": 2,
+        "b": 1
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": 2,
+        "b": 2
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [],
+      "should": [],
+      "must_not": []
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": {
+       "key": "a",
+       "match": {
+        "value": 1
+       }
+      },
+      "must_not": {
+       "key": "b",
+       "match": {
+        "value": 2
+       }
+      }
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must_not": [
+       {
+        "must": [
+         {
+          "key": "a",
+          "match": {
+           "value": 1
+          }
+         },
+         {
+          "key": "b",
+          "match": {
+           "value": 1
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "should": [
+       {
+        "must": [
+         {
+          "key": "a",
+          "match": {
+           "value": 1
+          }
+         },
+         {
+          "key": "b",
+          "match": {
+           "value": 2
+          }
+         }
+        ]
+       },
+       {
+        "must": [
+         {
+          "key": "a",
+          "match": {
+           "value": 2
+          }
+         },
+         {
+          "key": "b",
+          "match": {
+           "value": 1
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_min_should_counts_and_nesting",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "min_should matches points satisfying at least min_count conditions, min_count=0 matches all points, min_count exceeding condition count matches none, and min_should works inside must_not; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": 1,
+        "b": 1,
+        "c": 1
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": 1,
+        "b": 1,
+        "c": 0
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": 1,
+        "b": 0,
+        "c": 0
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": 0,
+        "b": 0,
+        "c": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "min_should": {
+       "conditions": [
+        {
+         "key": "a",
+         "match": {
+          "value": 1
+         }
+        },
+        {
+         "key": "b",
+         "match": {
+          "value": 1
+         }
+        },
+        {
+         "key": "c",
+         "match": {
+          "value": 1
+         }
+        }
+       ],
+       "min_count": 2
+      }
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "min_should": {
+       "conditions": [
+        {
+         "key": "a",
+         "match": {
+          "value": 1
+         }
+        },
+        {
+         "key": "b",
+         "match": {
+          "value": 1
+         }
+        }
+       ],
+       "min_count": 0
+      }
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "min_should": {
+       "conditions": [
+        {
+         "key": "a",
+         "match": {
+          "value": 1
+         }
+        },
+        {
+         "key": "b",
+         "match": {
+          "value": 1
+         }
+        }
+       ],
+       "min_count": 3
+      }
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must_not": [
+       {
+        "min_should": {
+         "conditions": [
+          {
+           "key": "a",
+           "match": {
+            "value": 1
+           }
+          },
+          {
+           "key": "b",
+           "match": {
+            "value": 1
+           }
+          },
+          {
+           "key": "c",
+           "match": {
+            "value": 1
+           }
+          }
+         ],
+         "min_count": 2
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_match_value_types_and_arrays",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "match.value is strictly typed (1 != true != '1', case-sensitive keywords) and matches if any element in an array equals the value; traps Python emulators where True == 1; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": 1,
+        "s": "Red"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": true,
+        "s": "red"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": "1",
+        "s": [
+         "blue",
+         "red"
+        ]
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": [
+         0,
+         1
+        ],
+        "b": [
+         false,
+         true
+        ]
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": 1.0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "v",
+        "match": {
+         "value": 1
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "v",
+        "match": {
+         "value": true
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "v",
+        "match": {
+         "value": "1"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "s",
+        "match": {
+         "value": "red"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "b",
+        "match": {
+         "value": true
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_match_any_and_except_array_semantics",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "match.except on ['a','b'] with except:['a'] MATCHES because 'b' is not excluded, and misses missing/null/[] fields—completely different from must_not match.value; works identically on integer arrays; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "k": "a",
+        "n": 1
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "k": "b",
+        "n": 2
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "k": [
+         "a",
+         "b"
+        ],
+        "n": [
+         1,
+         2
+        ]
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "k": [
+         "a"
+        ],
+        "n": [
+         1
+        ]
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "k": [],
+        "n": []
+       }
+      },
+      {
+       "id": 6,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "k": null
+       }
+      },
+      {
+       "id": 7,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "other": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "k",
+        "match": {
+         "any": [
+          "a",
+          "z"
+         ]
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "k",
+        "match": {
+         "except": [
+          "a"
+         ]
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must_not": [
+       {
+        "key": "k",
+        "match": {
+         "value": "a"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "n",
+        "match": {
+         "any": [
+          1,
+          9
+         ]
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "n",
+        "match": {
+         "except": [
+          1
+         ]
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_match_text_indexed_and_unindexed",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "match.text tokenizes case-insensitively across punctuation and requires all query tokens (AND) in any order on both text-indexed (with min_token_len) and unindexed fields, including arrays of strings; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "title",
+     "field_schema": {
+      "type": "text",
+      "tokenizer": "word",
+      "min_token_len": 2,
+      "lowercase": true
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "title": "Quick, Brown-Fox!",
+        "body": "Rust and Qdrant engine"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "title": "A quick dog",
+        "body": [
+         "vector search",
+         "in rust"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "title": "foxes jump",
+        "body": "qdrant only"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "title",
+        "match": {
+         "text": "fox QUICK"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "title",
+        "match": {
+         "text": "a quick"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "body",
+        "match": {
+         "text": "rust search"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "body",
+        "match": {
+         "text": "qdrant rust"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_range_mixed_numbers_and_array_trap",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Numeric range matches ints and floats interchangeably (5 and 5.0), rejects strings/bools, and on array [1,20] a single range {gte:5,lte:10} fails while two separate must ranges succeed; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": 5
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": 5.0
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": 5.5
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": "5"
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": true
+       }
+      },
+      {
+       "id": 6,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": [
+         1,
+         20
+        ]
+       }
+      },
+      {
+       "id": 7,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": [
+         1,
+         7,
+         20
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "v",
+        "range": {
+         "gte": 5,
+         "lte": 5
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "v",
+        "range": {
+         "gt": 5,
+         "lt": 6
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "v",
+        "range": {
+         "gte": 5,
+         "lte": 10
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "v",
+        "range": {
+         "gte": 5
+        }
+       },
+       {
+        "key": "v",
+        "range": {
+         "lte": 10
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_datetime_range_timezones_and_date_only",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Datetime range compares exact UTC instants across timezone offsets, sub-second fractions, and date-only strings on both datetime-indexed and unindexed fields while skipping invalid strings; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "ts",
+     "field_schema": "datetime"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "ts": "2024-06-15T10:00:00Z",
+        "raw": "2024-06-15T10:00:00Z"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "ts": "2024-06-15T12:00:00+02:00",
+        "raw": "2024-06-15T12:00:00+02:00"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "ts": "2024-06-15T10:00:00.500Z",
+        "raw": "2024-06-15T10:00:00.500Z"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "ts": "2024-06-15",
+        "raw": "2024-06-15"
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "ts": "not-a-date",
+        "raw": "not-a-date"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "ts",
+        "range": {
+         "gte": "2024-06-15T10:00:00Z",
+         "lte": "2024-06-15T10:00:00Z"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "ts",
+        "range": {
+         "gt": "2024-06-15T10:00:00Z",
+         "lt": "2024-06-15T11:00:00Z"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "ts",
+        "range": {
+         "gte": "2024-06-15T00:00:00Z",
+         "lt": "2024-06-15T01:00:00Z"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "raw",
+        "range": {
+         "gte": "2024-06-15T10:00:00Z",
+         "lte": "2024-06-15T10:00:00Z"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_values_count_scalars_objects_arrays",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "values_count treats strings ('hello') and objects ({a:1,b:2}) as count 1 (trapping Python len()), missing/null/[] as count 0, and arrays by element count; [null] count handling is subtle across versions.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {}
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": null
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": []
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": [
+         null
+        ]
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": "hello"
+       }
+      },
+      {
+       "id": 6,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": {
+         "a": 1,
+         "b": 2
+        }
+       }
+      },
+      {
+       "id": 7,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "v": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "v",
+        "values_count": {
+         "lte": 0
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "v",
+        "values_count": {
+         "gte": 1,
+         "lte": 1
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "v",
+        "values_count": {
+         "gt": 1
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_is_empty_vs_is_null_full_matrix",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "is_null matches only explicit null (not missing or []), whereas is_empty matches missing, null, [], [null], and {} while NOT matching '', false, or 0; nested path a.b behaves consistently; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {}
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "f": null,
+        "a": {
+         "b": null
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "f": [],
+        "a": {}
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "f": [
+         null
+        ]
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "f": ""
+       }
+      },
+      {
+       "id": 6,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "f": {}
+       }
+      },
+      {
+       "id": 7,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "f": false
+       }
+      },
+      {
+       "id": 8,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "f": 0
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "is_null": {
+         "key": "f"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "is_empty": {
+         "key": "f"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "is_null": {
+         "key": "a.b"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "is_empty": {
+         "key": "a.b"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_has_id_and_has_vector_combinations",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection",
+   "c2": "collection"
+  },
+  "expect": "has_id matches mixed uint64 and uppercase UUIDs (ignoring missing IDs), has_vector filters by named vector presence (including empty-string '' for unnamed default vector), and composes with must_not; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "v1": {
+       "size": 2,
+       "distance": "Dot"
+      },
+      "v2": {
+       "size": 2,
+       "distance": "Dot"
+      }
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "v1": [
+         1.0,
+         0.0
+        ],
+        "v2": [
+         1.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "id": "550e8400-e29b-41d4-a716-446655440000",
+       "vector": {
+        "v1": [
+         1.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "has_id": [
+         1,
+         "550E8400-E29B-41D4-A716-446655440000",
+         999
+        ]
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "has_vector": "v1"
+       }
+      ],
+      "must_not": [
+       {
+        "has_vector": "v2"
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "has_id": []
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c2}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "has_vector": ""
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_nested_arrays_vs_flat_dot_paths",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Flat dot paths match across different objects in an array, whereas nested binds all inner conditions (using relative keys) to the same array element, including two-level nested-in-nested and must_not; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "items": [
+         {
+          "color": "red",
+          "size": 10,
+          "subs": [
+           {
+            "k": "x",
+            "n": 1
+           }
+          ]
+         },
+         {
+          "color": "blue",
+          "size": 20,
+          "subs": [
+           {
+            "k": "y",
+            "n": 2
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "items": [
+         {
+          "color": "red",
+          "size": 20,
+          "subs": [
+           {
+            "k": "x",
+            "n": 2
+           },
+           {
+            "k": "y",
+            "n": 1
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "items.color",
+        "match": {
+         "value": "red"
+        }
+       },
+       {
+        "key": "items.size",
+        "range": {
+         "gte": 20
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "nested": {
+         "key": "items",
+         "filter": {
+          "must": [
+           {
+            "key": "color",
+            "match": {
+             "value": "red"
+            }
+           },
+           {
+            "key": "size",
+            "range": {
+             "gte": 20
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "nested": {
+         "key": "items",
+         "filter": {
+          "must": [
+           {
+            "key": "color",
+            "match": {
+             "value": "red"
+            }
+           },
+           {
+            "nested": {
+             "key": "subs",
+             "filter": {
+              "must": [
+               {
+                "key": "k",
+                "match": {
+                 "value": "x"
+                }
+               },
+               {
+                "key": "n",
+                "match": {
+                 "value": 2
+                }
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "nested": {
+         "key": "items",
+         "filter": {
+          "must": [
+           {
+            "key": "color",
+            "match": {
+             "value": "red"
+            }
+           }
+          ],
+          "must_not": [
+           {
+            "key": "size",
+            "range": {
+             "gte": 15
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_geo_radius_single_and_array_coords",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "geo_radius evaluates spherical distance in meters on both geo-indexed and unindexed fields and matches points with an array of geo objects if any coordinate falls inside the radius; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "loc",
+     "field_schema": "geo"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": 13.405,
+         "lat": 52.52
+        },
+        "raw_loc": {
+         "lon": 13.405,
+         "lat": 52.52
+        }
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": 13.0645,
+         "lat": 52.3906
+        },
+        "raw_loc": {
+         "lon": 13.0645,
+         "lat": 52.3906
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": 11.582,
+         "lat": 48.1351
+        }
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": [
+         {
+          "lon": 11.582,
+          "lat": 48.1351
+         },
+         {
+          "lon": 13.41,
+          "lat": 52.525
+         }
+        ]
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_radius": {
+         "center": {
+          "lon": 13.405,
+          "lat": 52.52
+         },
+         "radius": 20000.0
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_radius": {
+         "center": {
+          "lon": 13.405,
+          "lat": 52.52
+         },
+         "radius": 35000.0
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "raw_loc",
+        "geo_radius": {
+         "center": {
+          "lon": 13.405,
+          "lat": 52.52
+         },
+         "radius": 35000.0
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_radius": {
+         "center": {
+          "lon": 13.405,
+          "lat": 52.52
+         },
+         "radius": 600000.0
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_geo_bounding_box_and_antimeridian",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "geo_bounding_box includes points on edges and wraps across the 180/-180 antimeridian when top_left.lon > bottom_right.lon, trapping naive lon_min <= lon <= lon_max emulators; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "loc",
+     "field_schema": "geo"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": -0.12,
+         "lat": 51.51
+        }
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": 139.69,
+         "lat": 35.69
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": 178.44,
+         "lat": -18.14
+        }
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": -157.86,
+         "lat": 21.31
+        }
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": 10.0,
+         "lat": 50.0
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_bounding_box": {
+         "top_left": {
+          "lon": -1.0,
+          "lat": 52.0
+         },
+         "bottom_right": {
+          "lon": 10.0,
+          "lat": 50.0
+         }
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_bounding_box": {
+         "top_left": {
+          "lon": 130.0,
+          "lat": 40.0
+         },
+         "bottom_right": {
+          "lon": -150.0,
+          "lat": -20.0
+         }
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_geo_polygon_with_interior_hole",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "geo_polygon matches points inside the exterior ring and excludes points falling inside any interior hole ring; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "loc",
+     "field_schema": "geo"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": 1.0,
+         "lat": 1.0
+        }
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": 5.0,
+         "lat": 5.0
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": 15.0,
+         "lat": 5.0
+        }
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "loc": {
+         "lon": 8.5,
+         "lat": 8.5
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_polygon": {
+         "exterior": {
+          "points": [
+           {
+            "lon": 0.0,
+            "lat": 0.0
+           },
+           {
+            "lon": 10.0,
+            "lat": 0.0
+           },
+           {
+            "lon": 10.0,
+            "lat": 10.0
+           },
+           {
+            "lon": 0.0,
+            "lat": 10.0
+           },
+           {
+            "lon": 0.0,
+            "lat": 0.0
+           }
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_polygon": {
+         "exterior": {
+          "points": [
+           {
+            "lon": 0.0,
+            "lat": 0.0
+           },
+           {
+            "lon": 10.0,
+            "lat": 0.0
+           },
+           {
+            "lon": 10.0,
+            "lat": 10.0
+           },
+           {
+            "lon": 0.0,
+            "lat": 10.0
+           },
+           {
+            "lon": 0.0,
+            "lat": 0.0
+           }
+          ]
+         },
+         "interiors": [
+          {
+           "points": [
+            {
+             "lon": 3.0,
+             "lat": 3.0
+            },
+            {
+             "lon": 7.0,
+             "lat": 3.0
+            },
+            {
+             "lon": 7.0,
+             "lat": 7.0
+            },
+            {
+             "lon": 3.0,
+             "lat": 7.0
+            },
+            {
+             "lon": 3.0,
+             "lat": 3.0
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "filter_keys_with_dots_and_bracket_notation",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Dot paths always traverse nested objects (x.y matches {x:{y:...}}, not literal key 'x.y'), while both a.b[].c and a.b.c traverse arrays of objects in filters and with_payload; identical across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "a": {
+         "b": [
+          {
+           "c": 1
+          },
+          {
+           "c": 2
+          }
+         ]
+        },
+        "x": {
+         "y": "hit"
+        }
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "x.y": "hit",
+        "a": {
+         "b": {
+          "c": 1
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "x.y",
+        "match": {
+         "value": "hit"
+        }
+       }
+      ]
+     },
+     "with_payload": false
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "a.b[].c",
+        "match": {
+         "value": 1
+        }
+       }
+      ]
+     },
+     "with_payload": [
+      "a.b[].c"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "a.b.c",
+        "match": {
+         "value": 1
+        }
+       }
+      ]
+     },
+     "with_payload": [
+      "a.b.c"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "error_unknown_fields_bad_ids_and_vector_dim",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Qdrant rejects unknown request fields (serde deny_unknown_fields), non-UUID string IDs, negative IDs, and wrong vector dimensions with 400 and structured validation error messages; wording may vary slightly across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ],
+     "unknown_extra": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 5,
+     "bogus_param": 123
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "a",
+        "bogus_matcher": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": "not-a-uuid",
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": -5,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "error_invalid_filter_shapes_and_types",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Rejects float in match.value, combined match.value+any, mixed-type match.any, array in match.value, non-date string in range, negative values_count bound, and invalid UUID in has_id with 400; error messages should match across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "n",
+        "match": {
+         "value": 1.5
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "s",
+        "match": {
+         "value": "a",
+         "any": [
+          "a"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "s",
+        "match": {
+         "any": [
+          "a",
+          1
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "s",
+        "match": {
+         "value": [
+          "a"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "n",
+        "range": {
+         "gt": "not-a-number-or-date"
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "values_count": {
+         "gte": -1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "has_id": [
+         "not-a-uuid"
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "error_geo_batch_vectors_and_missing_collection",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Rejects mismatched batch column lengths, null vector in named batch, unknown vector name on update, empty or ambiguous delete selector, invalid geo bounds/unclosed polygon with 400, and missing collection ops with 404; exact wording may vary slightly across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "v1": {
+       "size": 4,
+       "distance": "Cosine"
+      },
+      "v2": {
+       "size": 2,
+       "distance": "Dot"
+      }
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "batch": {
+      "ids": [
+       1,
+       2
+      ],
+      "vectors": {
+       "v1": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       ]
+      }
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "batch": {
+      "ids": [
+       1,
+       2
+      ],
+      "vectors": {
+       "v1": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        null
+       ]
+      }
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/vectors?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "nope": [
+         1.0,
+         0.0
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      1
+     ],
+     "filter": {}
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_radius": {
+         "center": {
+          "lon": 0.0,
+          "lat": 95.0
+         },
+         "radius": 100.0
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_radius": {
+         "center": {
+          "lon": 0.0,
+          "lat": 0.0
+         },
+         "radius": -5.0
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_polygon": {
+         "exterior": {
+          "points": [
+           {
+            "lon": 0.0,
+            "lat": 0.0
+           },
+           {
+            "lon": 5.0,
+            "lat": 0.0
+           },
+           {
+            "lon": 5.0,
+            "lat": 5.0
+           },
+           {
+            "lon": 0.0,
+            "lat": 5.0
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_polygon": {
+         "exterior": {
+          "points": [
+           {
+            "lon": 0.0,
+            "lat": 0.0
+           },
+           {
+            "lon": 5.0,
+            "lat": 0.0
+           },
+           {
+            "lon": 0.0,
+            "lat": 0.0
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/nosuch-zz/points/scroll",
+    "body": {
+     "limit": 5
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/nosuch-zz/points/count",
+    "body": {
+     "exact": true
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/nosuch-zz/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+]
