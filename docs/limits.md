@@ -112,9 +112,11 @@ Each remaining difference in the recorded files was checked against the real ser
   (an MMR pick among equal candidates, a page boundary), no answer matches every run. MMR itself follows Qdrant's code
   (lib/shard/src/query/mmr): float32 lambda = 1 - diversity, the candidates in an IndexSet with swap_remove, the last
   of equal maxima picked.
-- **Qdrant's multilingual tokenizer** splits Japanese and Chinese with dictionaries (Lindera, Jieba): `東京都` gives
-  `東京` + `都`, but `渋谷区` stays one word. The simulator cuts CJK text into substrings and cannot know the
-  dictionary's words.
+- **Qdrant's multilingual tokenizer on Japanese and Chinese**: Qdrant 1.20.3 builds charabia 0.10.0 with Greek,
+  Hebrew, Thai and Chinese segmentation (jieba) and Chinese normalization, and no Japanese segmenter, so kanji go
+  through the Chinese path after a language guess per text. The simulator cuts CJK text into substrings instead; one
+  recorded scenario differs (round 3a). Matching it exactly needs that Rust build, which this pure-Python package does
+  not ship (decided 2026-12-07).
 - **Chroma collection lists are ordered by collection id** (a random UUID; measured: 3 of 3 fresh databases). The
   simulator orders them the same way, but its ids are its own, so a page (`limit`/`offset`) holds other collections
   than the page of a recording.
