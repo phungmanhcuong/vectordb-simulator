@@ -61,3 +61,24 @@ Measured by recording the same scenario files twice on the same server:
 | strict_mode_max_payload_index_count_and_alias_access | strict mode's `max_payload_index_count` |
 
 Fixes for these are made after the score, with their own new scenario file; the numbers above stay as scored.
+
+## Chroma (1.3.7, 1.4.1, 1.5.9)
+
+### How it is recorded
+
+- **Chroma 1.5 keeps array metadata of deleted collections** and shows it on records of new collections, across
+  databases (measured: values from a deleted collection appeared on new records with the same position). Every
+  scenario is therefore recorded on a freshly started 1.5 server; the simulator behaves like a fresh server.
+- **Collections are listed in an order that changes from run to run** (measured on the same server); the comparison
+  checks the list as a set. A page of that list (`limit`, `offset`) can hold different collections run to run.
+- **Equal distances** come back in any order, as in Qdrant; handled the same way.
+
+### Known differences
+
+- **Creating a collection with array metadata crashes Chroma 1.5** (the connection closes without an answer); the
+  simulator creates the collection.
+- **Cosine distance of nearly identical directions**: Chroma's float32 arithmetic gave 5.96e-08 where the simulator
+  gives 0 (`[30, 40]` against the query `[0.6, 0.8]`; 1 step).
+- **`/search`** answers 501 on a local Chroma server; the simulator checks the body as Chroma does and answers the
+  same 501.
+- `num_threads` in a collection's schema is the server's CPU count (8 where recorded); the simulator always says 8.

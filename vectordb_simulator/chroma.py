@@ -162,8 +162,10 @@ class Simulator:
                 self._db(tenant, dbname)
                 del self.databases[(tenant, dbname)]
                 return 200, {}
-        if rest == "collections" and method == "GET" and (tenant, dbname) not in self.databases:
-            return 200, []                             # recorded: listing a missing database is an empty list
+        if rest in ("collections", "collections_count") and method == "GET" and (tenant, dbname) not in self.databases:
+            return 200, [] if rest == "collections" else 0     # recorded: a missing database lists as empty
+        if rest == "collections" and method == "POST" and (tenant, dbname) not in self.databases:
+            raise invalid(f"Database [{dbname}] does not exist")
         db = self._db(tenant, dbname)
         if rest == "collections":
             if method == "POST":
@@ -263,6 +265,11 @@ class Simulator:
                 return db["collections"][name].view()
             raise CError(409, "ChromaError", f"Collection [{name}] already exists")
         metadata = data.get("metadata")
+        raw = raw_body(data)
+        for key, val in (metadata or {}).items() if isinstance(metadata, dict) else []:
+            if not self._metadata_value_ok(val) or val is None:
+                raise unparsable(f"metadata.{key}: data did not match any variant of untagged enum MetadataValue at "
+                                 f"line 1 column {_meta_column(raw, ['metadata', key])}")
         if metadata == {}:
             raise invalid("Validation error: metadata: Metadata cannot be empty")
         given = isinstance(data.get("configuration"), dict) and data["configuration"].get("hnsw") is not None
@@ -280,7 +287,8 @@ class Simulator:
                     "hnsw:sync_threshold")
             bad = (hk.get("hnsw:space", "l2") not in SPACES
                    or any(k not in ints + ("hnsw:space", "hnsw:resize_factor") for k in hk)
-                   or any(k in hk and not (isinstance(hk[k], int) and not isinstance(hk[k], bool)) for k in ints)
+                   or any(k in hk and not (isinstance(hk[k], int) and not isinstance(hk[k], bool) and hk[k] >= 0)
+                          for k in ints)
                    or ("hnsw:resize_factor" in hk and not isinstance(hk["hnsw:resize_factor"], (int, float))))
             if bad:
                 raise invalid("Failed to parse hnsw parameters from segment metadata")
@@ -333,10 +341,11 @@ class Simulator:
                                  f"{_value_end(raw, ['ids', i])}")
         n = len(ids)
         cols = {k: data.get(k) for k in ("embeddings", "documents", "metadatas", "uris")}
-        for i, d in enumerate(cols["documents"] or []):
-            if d is not None and not isinstance(d, str):
-                raise unparsable(f"documents[{i}]: invalid type: {unexpected(d)}, expected a string at line 1 column "
-                                 f"{_value_end(raw, ['documents', i])}")
+        for col in ("documents", "uris"):
+            for i, d in enumerate(cols[col] or []):
+                if d is not None and not isinstance(d, str):
+                    raise unparsable(f"{col}[{i}]: invalid type: {unexpected(d)}, expected a string at line 1 column "
+                                     f"{_value_end(raw, [col, i])}")
         emb = cols["embeddings"]
         if emb is not None and not (isinstance(emb, list) and all(
                 isinstance(row, list) and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in row)
