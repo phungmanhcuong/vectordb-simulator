@@ -8,7 +8,8 @@ Qdrant prints. Recommend, discover and context use these formulas, which reprodu
   sum_scores:  sum(positives) - sum(negatives)
   average_vector: a search with 2 * mean(positives) - mean(negatives)
   discover: rank + sigma(target), rank = sum over pairs of sign(positive - negative)
-  context: sum over pairs of min(positive - negative - EPSILON, 0) (cosine compared as (1 + cos) / 2)
+  context: sum over pairs of x / (1 + |x|) for x = positive - negative - EPSILON when x < 0 (else 0)
+  similarities in these formulas are Qdrant's internal scores: a Euclid distance counts as minus its square
   rrf: sum of 1 / (rank + 2) with ranks from 0; dbsf: each list scaled by mean +- 3 sample deviations (0.5 when flat)
 """
 from __future__ import annotations
@@ -115,12 +116,11 @@ class Space:
         return self.internal(shown), shown
 
     def similarity(self, stored, example, stats=None) -> float:
+        """The internal score Qdrant compares examples with (Euclid: minus the squared distance)."""
+        if self.kind == "dense" and self.metric == "euclid":
+            return -l2sq(stored, example)
         got = self.score(stored, example, stats)
         return got[0] if got is not None else 0.0
-
-    def context_similarity(self, stored, example, stats=None) -> float:
-        s = self.similarity(stored, example, stats)
-        return (1 + s) / 2 if self.metric == "cosine" and self.kind == "dense" else s
 
 
 class SparseStats:
@@ -133,8 +133,10 @@ class SparseStats:
         self.indexed = 0             # sparse vectors with at least one index ever stored (deletes do not lower it)
 
     def add(self, name: str, vec: Sparse):
+        if not vec.indices:                            # recorded: an empty sparse vector is not a document
+            return
         self.docs[name] = self.docs.get(name, 0) + 1
-        self.indexed += bool(vec.indices)
+        self.indexed += 1
         d = self.df.setdefault(name, {})
         for i in vec.indices:
             d[i] = d.get(i, 0) + 1
@@ -308,7 +310,7 @@ def formula(expr, scores: list, payload: dict, defaults: dict, matches, values_o
             if not isinstance(p, dict):
                 raise FormulaError(f"Expected geo point for {g['to']}")
             o = g["origin"]
-            r = 6371088.0
+            r = 6371008.8
             p1, p2 = math.radians(o["lat"]), math.radians(p["lat"])
             dp, dl = p2 - p1, math.radians(p["lon"] - o["lon"])
             a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2

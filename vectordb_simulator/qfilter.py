@@ -403,7 +403,7 @@ def _range(cond: dict, vals: list) -> bool:
 
 
 def _haversine(lat1, lon1, lat2, lon2) -> float:
-    r = 6371088.0
+    r = 6371008.8                                     # mean Earth radius (IUGG), as the geo crate
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp, dl = p2 - p1, math.radians(lon2 - lon1)
     a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
@@ -593,9 +593,8 @@ def _project(v, steps):
             return _NOTHING
         out = [x for x in (_project(e, rest) for e in v) if x is not _NOTHING]
         return out
-    if isinstance(v, list) and 0 <= arg < len(v):
-        got = _project(v[arg], rest)
-        return _NOTHING if got is _NOTHING else [got]
+    if isinstance(v, list):                            # recorded: an index in a selector keeps nothing
+        return []
     return _NOTHING
 
 

@@ -336,6 +336,10 @@ class Simulator:
                 raise invalid([f"{prefix}.params.quantization.oversampling: value {ov} invalid, must be 1.0 or larger"])
         q = data.get("query")
         if where == "points/query" and isinstance(q, dict):
+            rec = q.get("recommend")
+            if isinstance(rec, dict) and not rec.get("positive") and not rec.get("negative"):
+                raise invalid(["internal.query.recommend.positives, negatives: Validation error: At least one positive "
+                               "or negative vector/id must be provided [{}]"])
             rrf = q.get("rrf")
             if isinstance(rrf, dict) and isinstance(rrf.get("k"), int) and rrf["k"] < 1:
                 raise invalid([f"internal.query.rrf.k: value {rrf['k']} invalid, must be 1 or larger"])
@@ -958,6 +962,10 @@ class Simulator:
 
     def _create_index(self, name, data, params, raw):
         c = self._get(name)
+        most = (c.strict or {}).get("max_payload_index_count") if (c.strict or {}).get("enabled") else None
+        if most is not None and data.get("field_name") not in c.payload_schema and len(c.payload_schema) >= most:
+            raise bad(f"Collection already has the maximum number of payload indices ({most}). Help: Please delete an "
+                      "existing index before creating a new one.")
         schema = data.get("field_schema")
         if schema is None:
             raise bad("Can't auto-detect field type, please specify `field_schema` in the request")
@@ -1476,8 +1484,11 @@ class Simulator:
             if stored is None:
                 return None
             if target is None:
-                s = sum(min(sp.context_similarity(stored, a, c.stats) - sp.context_similarity(stored, b, c.stats)
-                            - qsearch.EPSILON, 0.0) for a, b in pairs)
+                s = 0.0
+                for a, b in pairs:
+                    x = sp.similarity(stored, a, c.stats) - sp.similarity(stored, b, c.stats) - qsearch.EPSILON
+                    if x < 0:
+                        s += x / (1 + abs(x))
                 return s, s
             rank = 0
             for a, b in pairs:
@@ -1580,13 +1591,12 @@ class Simulator:
         for _ in range(50):
             full = [v for v, n in counts.items() if n >= size]
             f = data.get("filter")
-            excl = []
-            if full:
-                excl.append({"key": key, "match": {"any": [v[1] for v in full]}})
+            parts = [f] if f else []
+            if full:                                   # Qdrant leaves full groups out with match.except
+                parts.append({"key": key, "match": {"except": [v[1] for v in full]}})
             if seen:
-                excl.append({"has_id": sorted(seen, key=id_order)})
-            if excl:
-                f = {"must": [f, {"must_not": excl}]} if f else {"must_not": excl}
+                parts.append({"must_not": [{"has_id": sorted(seen, key=id_order)}]})
+            f = {"must": parts} if parts else None
             q = {**data, "filter": f, "limit": most * size, "offset": 0}
             got = [r for r in run(q) if r[0].id not in seen]
             if not got:
@@ -1640,6 +1650,11 @@ class Simulator:
             for v in qfilter.values(p.payload, key):
                 fits = {"keyword": isinstance(v, str), "uuid": isinstance(v, str), "bool": isinstance(v, bool),
                         "integer": isinstance(v, int) and not isinstance(v, bool)}[kind]
+                if kind == "uuid" and fits:
+                    try:
+                        v = str(uuid.UUID(v))
+                    except ValueError:
+                        fits = False
                 k = (type(v).__name__, v)
                 if fits and k not in seen:
                     seen.add(k)
