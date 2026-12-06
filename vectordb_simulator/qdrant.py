@@ -173,10 +173,19 @@ class QCollection:
         self.no_vectors = not vectors and not self.sparse
         self.stats = qsearch.SparseStats()
         self.strict = config.get("strict_mode_config")
+        self.facet_seen: dict = {}
         self.op = 0
         self.versions: dict = {}
         self.payload_schema: dict = {}
         self.created = datetime.datetime.now(datetime.timezone.utc)
+
+    def remember(self, point):
+        """The keyword values an index has seen (they outlive the point, as in Qdrant's index)."""
+        for key, idx in self.payload_schema.items():
+            if idx.get("data_type") in ("keyword", "integer", "bool", "uuid"):
+                for v in qfilter.values(point.payload, key):
+                    if isinstance(v, (str, int)):
+                        self.facet_seen.setdefault(key, set()).add((type(v).__name__, v))
 
     def next_op(self) -> int:
         self.op += 1
@@ -658,6 +667,9 @@ class Simulator:
         for act in actions:
             if "create_alias" in act:
                 a = act["create_alias"]
+                if a["alias_name"] in self.collections:
+                    raise QError(409, f"Wrong input: Collection `{a['alias_name']}` already exists"
+                                 + ("!" if self.major < (1, 19) else ""))
                 if a["collection_name"] not in self.collections:
                     raise not_found(f"Collection `{a['collection_name']}` does not exist" if self.major >= (1, 19)
                                     else f"Collection `{a['collection_name']}` doesn't exist!")
@@ -830,6 +842,8 @@ class Simulator:
     def _delete(self, name, data, params, raw):
         c = self._get(name)
         ids = self._selected_ids(c, data)
+        for pid in ids:
+            c.remember(c.core.points[pid])
         c.core.delete(ids)
         for pid in ids:
             c.versions.pop(pid, None)
@@ -956,6 +970,9 @@ class Simulator:
                      "text": ("tokenizer", "min_token_len", "max_token_len", "lowercase", "on_disk",
                               "phrase_matching", "stopwords", "stemmer", "ascii_folding")}.get(kind, ())
             shown = {"type": kind, **{k: schema[k] for k in schema if k in known}}
+            if kind == "integer":
+                shown = {"type": kind, "lookup": schema.get("lookup"), "range": schema.get("range"),
+                         **{k: schema[k] for k in schema if k in known}}
             if kind in ("integer", "float", "datetime"):
                 shown.setdefault("is_principal", None)
         entry = {"data_type": kind, **({"params": shown} if shown else {})}
@@ -1261,7 +1278,14 @@ class Simulator:
         lists = None
         pre = q.get("prefetch")
         if pre:
-            lists = [self._run_query(c, p, candidates) for p in (pre if isinstance(pre, list) else [pre])]
+            parent = q.get("filter")
+
+            def scoped(p):                             # recorded: the outer filter applies inside prefetches too
+                if not parent:
+                    return p
+                own = p.get("filter")
+                return {**p, "filter": {"must": [parent] + ([own] if own else [])}}
+            lists = [self._run_query(c, scoped(p), candidates) for p in (pre if isinstance(pre, list) else [pre])]
             pool: dict = {}
             for found in lists:
                 for p, *_ in found:
@@ -1299,6 +1323,12 @@ class Simulator:
                 raise wrong(str(e)) from None
             per = [{r[0].id: r[1] for r in found} for found in lists]
             defaults = query.get("defaults") or {}
+            # which point fails first follows Qdrant's segment order: recorded as numbers first on 1.18 and 1.20
+            for p in (candidates or []) if self.major != (1, 19) else []:
+                try:
+                    qsearch.check_numbers(query["formula"], defaults, lambda k, p=p: qfilter.values(p.payload, k))
+                except qsearch.FormulaError as e:
+                    raise wrong(str(e)) from None
 
             def scorer(p):
                 pred = None
@@ -1541,20 +1571,54 @@ class Simulator:
                                                with_vector=spec.get("with_vector", spec.get("with_vectors", False)))
         return {"groups": out}
 
+    def _in_rounds(self, c: QCollection, data: dict, run) -> list:
+        """Qdrant fills groups in rounds: each round asks for limit * group_size results, leaving out the groups that
+        are already full, until there are enough groups or nothing new comes (recorded: with fusion, groups found in
+        a later round get the scores of that later query)."""
+        key, size, most = data.get("group_by"), data.get("group_size", 3), data.get("limit", 10)
+        rows, seen, counts = [], set(), {}
+        for _ in range(50):
+            full = [v for v, n in counts.items() if n >= size]
+            f = data.get("filter")
+            excl = []
+            if full:
+                excl.append({"key": key, "match": {"any": [v[1] for v in full]}})
+            if seen:
+                excl.append({"has_id": sorted(seen, key=id_order)})
+            if excl:
+                f = {"must": [f, {"must_not": excl}]} if f else {"must_not": excl}
+            q = {**data, "filter": f, "limit": most * size, "offset": 0}
+            got = [r for r in run(q) if r[0].id not in seen]
+            if not got:
+                break
+            for r in got:
+                seen.add(r[0].id)
+                rows.append(r)
+                for val in qfilter.values(r[0].payload, key):
+                    if isinstance(val, bool) or not isinstance(val, (str, int)):
+                        continue
+                    k = (isinstance(val, str), val)
+                    if k in counts or len(counts) < most:
+                        counts[k] = counts.get(k, 0) + 1
+            if len(counts) >= most and all(n >= size for n in counts.values()):
+                break
+        rows.sort(key=lambda r: -r[1])
+        return rows
+
     def _search_groups(self, name, data, params, raw):
         c = self._get(name)
         sp, qv = self._search_vector(c, data.get("vector"), raw)
-        rows = [(p, s, None) for p, s in self._rank(c, sp, qv, data, limit=False)]
+        rows = self._in_rounds(c, data, lambda q: [(p, s, None) for p, s in self._rank(c, sp, qv, q)])
         return self._grouped(c, data, rows)
 
     def _query_groups(self, name, data, params, raw):
         c = self._get(name)
-        return self._grouped(c, data, self._run_query(c, data, limit=False))
+        return self._grouped(c, data, self._in_rounds(c, data, lambda q: self._run_query(c, q)))
 
     def _recommend_groups(self, name, data, params, raw):
         c = self._get(name)
-        q = self._as_recommend(data)
-        return self._grouped(c, data, self._run_query(c, q, limit=False))
+        q0 = self._as_recommend(data)
+        return self._grouped(c, data, self._in_rounds(c, q0, lambda q: self._run_query(c, q)))
 
     # ---- facets and the distance matrix ------------------------------------------------------------------------
     def _facet(self, name, data, params, raw):
@@ -1580,6 +1644,9 @@ class Simulator:
                 if fits and k not in seen:
                     seen.add(k)
                     counts[k] = counts.get(k, 0) + 1
+        if not data.get("filter"):                     # values of deleted points stay in the index, count 0
+            for k in c.facet_seen.get(key, ()):
+                counts.setdefault(k, 0)
         hits = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0][1]))
         return {"hits": [{"value": k[1], "count": n} for k, n in hits[:data.get("limit", 10)]]}
 

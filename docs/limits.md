@@ -33,5 +33,11 @@ Measured by recording the same scenario files twice on the same server:
 - **MMR with exactly equal marginal scores.** When the query is itself a stored vector, every candidate can get the same
   MMR value (relevance and redundancy cancel exactly); real Qdrant then picks by an internal order the simulator does
   not reproduce (1 scenario of 40 in round 2a, and the probe file).
+- **CJK text with the multilingual tokenizer.** Real Qdrant segments Chinese and Japanese with dictionaries (it keeps
+  "渋谷区" as one word but splits "東京" from "東京都"); the simulator treats every substring of a CJK run as a token,
+  so it can find a word that real Qdrant does not (1 scenario of 40 in round 3a).
+- **Which point a formula error names** follows Qdrant's segment order: recorded as the missing number first on 1.18
+  and 1.20 and the missing datetime first on 1.19; the simulator does the same per version, but another data set can
+  fail on a different point first.
 - **Approximate counts** (`count` with `exact: false`) follow Qdrant's estimation rules over the whole collection;
   real Qdrant sums estimates per segment, so rounding can differ by one on larger collections.

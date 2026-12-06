@@ -197,6 +197,30 @@ class FormulaError(Exception):
     pass
 
 
+def check_numbers(expr, defaults: dict, values_of):
+    """Raise for the first number variable that has no number in the payload or the defaults."""
+    def names(e):
+        if isinstance(e, str) and not e.startswith("$score"):
+            yield e
+        elif isinstance(e, list):
+            for x in e:
+                yield from names(x)
+        elif isinstance(e, dict) and not ("key" in e or "datetime_key" in e or "geo_distance" in e or "datetime" in e):
+            for x in e.values():
+                yield from names(x)
+    for var in names(expr):
+        vals = values_of(var)
+        v = vals[0] if vals else defaults.get(var)
+        if v is None:
+            why = "No value found in a payload nor defaults"
+        elif isinstance(v, bool) or not isinstance(v, (int, float)):
+            why = "Value is not a number"
+        else:
+            continue
+        raise FormulaError(f"Expected number value for {var} in the payload and/or in the formula defaults. "
+                           f"Error: {why}")
+
+
 def formula(expr, scores: list, payload: dict, defaults: dict, matches, values_of, parse_datetime) -> float:
     """Qdrant's formula query, evaluated for one point. `matches(condition)` tells whether a filter condition holds;
     `values_of(key)` gives the payload values at a key."""
@@ -261,7 +285,8 @@ def formula(expr, scores: list, payload: dict, defaults: dict, matches, values_o
                                                     else [])
             us = parse_datetime(vals[0]) if vals else None
             if us is None:
-                raise FormulaError(f"Expected datetime value for {e['datetime_key']}")
+                raise FormulaError(f"Expected datetime value for {e['datetime_key']} in the payload and/or in the "
+                                   "formula defaults. Error: No value found in a payload nor defaults")
             return us / 1_000_000
         for kind in ("lin_decay", "exp_decay", "gauss_decay"):
             if kind in e:
