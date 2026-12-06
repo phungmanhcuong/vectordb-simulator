@@ -79,6 +79,8 @@ Fixes for these are made after the score, with their own new scenario file; the 
   simulator creates the collection.
 - **Cosine distance of nearly identical directions**: Chroma's float32 arithmetic gave 5.96e-08 where the simulator
   gives 0 (`[30, 40]` against the query `[0.6, 0.8]`; 1 step).
+- **Chroma 1.4 left out one matching record** of a filtered query right after an upsert (1 scenario of 40 in round
+  2a); 1.3 and 1.5 return it, as the simulator does.
 - **`/search`** answers 501 on a local Chroma server; the simulator checks the body as Chroma does and answers the
   same 501.
 - `num_threads` in a collection's schema is the server's CPU count (8 where recorded); the simulator always says 8.

@@ -459,7 +459,7 @@ class Simulator:
         return 201, {}
 
     def _upsert(self, c: CCollection, data: dict, raw: str):
-        rows = self._columns(data, raw, True)
+        rows = self._columns(data, raw, True, kind="UpdateMetadataValue" if self.major < (1, 5) else "MetadataValue")
         self._check_dim(c, rows)
         self._set_dim(c, rows)
         for rid, emb, doc, md, uri in rows:
@@ -509,8 +509,9 @@ class Simulator:
             if rec.embedding is None:
                 return None
             if c is not None and c.space == "cosine":   # kept as unit vector and norm: back in float32 arithmetic
-                n = f32(math.sqrt(sum(v * v for v in rec.embedding)))
-                return [short32(f32(f32(v / n) * n)) if n else v for v in rec.embedding]
+                n = _norm32(rec.embedding)
+                inv = f32(1 / n) if n else 0.0
+                return [short32(f32(f32(v * inv) * n)) if n else v for v in rec.embedding]
             return [short32(x) for x in rec.embedding]
         if col == "metadatas":                         # Chroma keeps the uri inside the metadata
             if rec.metadata:
@@ -552,7 +553,8 @@ class Simulator:
             raise unparsable(f"n_results: {what}, expected u32 at line 1 column {_value_end(raw, ['n_results'])}")
         pred = self._predicate(data.get("where"), data.get("where_document"))
         ids = data.get("ids")
-        if ids is not None and any(i not in c.records for i in ids):
+        if ids is not None and any(i not in c.records for i in ids) and data.get("where") is None and \
+                data.get("where_document") is None:     # recorded: only an unfiltered query fails on a missing id
             raise CError(500, "InternalError", "Error executing plan: Internal error: Error finding id")
         qs = data["query_embeddings"]
         for q in qs:
@@ -650,8 +652,16 @@ def check_types(kind: str, data, raw: str, action: str = ""):
             bad([name], v, "a string")
         if typ == "map" and not isinstance(v, dict):
             bad([name], v, "a map")
-        if typ.startswith("struct ") and not isinstance(v, dict):
+        if typ.startswith("struct ") and isinstance(v, list):        # a struct can be read from a sequence
+            fields = 3 if typ.endswith("CollectionConfiguration") else 1
+            if len(v) < fields:
+                raise unparsable(f"{name}: invalid length {len(v)}, expected {typ} with {fields} elements at line 1 "
+                                 f"column {_value_end(raw, [name])}")
+        elif typ.startswith("struct ") and not isinstance(v, dict):
             bad([name], v, typ)
+        if name == "new_configuration" and isinstance(v, dict) and v.get("hnsw") is not None and \
+                not isinstance(v["hnsw"], dict):
+            bad([name, "hnsw"], v["hnsw"], "struct UpdateHnswConfiguration")
         if typ == "bool" and not isinstance(v, bool):
             bad([name], v, "a boolean")
         if typ == "u32" and not (isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 2 ** 32):
@@ -707,9 +717,18 @@ def _path_text(path: list) -> str:
     return out
 
 
+def _norm32(v) -> float:
+    s = 0.0
+    for x in v:
+        s = f32(s + f32(x * x))
+    return f32(math.sqrt(s))
+
+
 def _unit32(v) -> list:
-    n = f32(math.sqrt(sum(f32(x * x) for x in v)))
-    return [f32(x / n) for x in v] if n else list(v)
+    """Chroma's normalisation: multiply by the float32 reciprocal of the float32 norm (fits every recorded value)."""
+    n = _norm32(v)
+    inv = f32(1 / n) if n else 0.0
+    return [f32(x * inv) for x in v] if n else list(v)
 
 
 def _value_start(raw: str, path: list, key: str) -> int:

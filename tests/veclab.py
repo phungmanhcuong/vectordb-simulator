@@ -150,16 +150,24 @@ def _chroma_ties(send, path: str, body: dict) -> list:
     return out
 
 
-def _chroma_hits(resp):
-    """Chroma's column answer of a query as one list of hits per query embedding (score = distance)."""
+def _chroma_hits(resp, ties=None):
+    """Chroma's column answer of a query as one list of hits per query embedding (score = distance; without
+    distances in the answer, the distance each id had in the recorded wide query)."""
     if not isinstance(resp, dict) or not isinstance(resp.get("ids"), list) or not resp["ids"] or \
-            not isinstance(resp["ids"][0], list) or not isinstance(resp.get("distances"), list):
+            not isinstance(resp["ids"][0], list):
+        return None
+    if not isinstance(resp.get("distances"), list) and not ties:
         return None
     out = []
     for n, ids in enumerate(resp["ids"]):
         hits = []
+        known = {}
+        for key, members in ((ties or [{}] * len(resp["ids"]))[n] if n < len(ties or []) else {}).items():
+            for m in members:
+                known[m] = key
         for i, pid in enumerate(ids):
-            h = {"id": pid, "score": resp["distances"][n][i]}
+            score = resp["distances"][n][i] if isinstance(resp.get("distances"), list) else known.get(pid, pid)
+            h = {"id": pid, "score": score}
             for col in ("embeddings", "documents", "metadatas", "uris"):
                 if isinstance(resp.get(col), list):
                     h[col] = resp[col][n][i]
@@ -322,7 +330,7 @@ def same_response(a, b, body, ties=None) -> bool:
     la, lb = _collection_list(a), _collection_list(b)
     if la is not None and lb is not None:
         return la == lb
-    ca, cb = _chroma_hits(a), _chroma_hits(b)
+    ca, cb = _chroma_hits(a, ties), _chroma_hits(b, ties)
     if ca is not None and cb is not None:
         strip = {k: v for k, v in a.items() if k not in ("ids", "distances", "embeddings", "documents", "metadatas",
                                                         "uris")}

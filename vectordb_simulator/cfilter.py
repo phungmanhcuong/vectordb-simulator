@@ -20,8 +20,11 @@ def _num(v) -> bool:
 
 
 def _eq(a, b) -> bool:
+    """a is the stored value, b the operand: an integer value meets a float operand cut to int (recorded)."""
     if isinstance(a, bool) or isinstance(b, bool):
         return isinstance(a, bool) and isinstance(b, bool) and a == b
+    if isinstance(a, int) and isinstance(b, float):
+        return a == int(b)
     if _num(a) and _num(b):
         return a == b
     return type(a) is type(b) and a == b
