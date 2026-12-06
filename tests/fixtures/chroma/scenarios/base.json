@@ -1,0 +1,1492 @@
+[
+ {
+  "name": "db_and_collection_lifecycle",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs",
+     "metadata": {
+      "a": 1,
+      "b": "x"
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/docs"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs",
+     "get_or_create": true
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}",
+    "body": {
+     "new_name": "docs2",
+     "new_metadata": {
+      "c": 3
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/docs2"
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/docs2"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/docs2"
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/docs2"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}"
+   }
+  ]
+ },
+ {
+  "name": "collection_spaces_and_config",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "l2"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "cos",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "ip",
+     "configuration": {
+      "hnsw": {
+       "space": "ip",
+       "ef_search": 50
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "meta_space",
+     "metadata": {
+      "hnsw:space": "cosine"
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/ip"
+   }
+  ]
+ },
+ {
+  "name": "add_get_count",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "c",
+      "a",
+      "zz"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 2,
+     "offset": 1
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "embeddings",
+      "documents",
+      "metadatas"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "uris"
+     ],
+     "ids": [
+      "a"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_l2",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     "n_results": 3
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "n_results": 2,
+     "include": [
+      "distances",
+      "documents"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     "n_results": 10,
+     "include": [
+      "distances",
+      "metadatas",
+      "embeddings"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_cosine_and_ip",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "cos",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       2,
+       0,
+       0
+      ]
+     ],
+     "n_results": 4,
+     "include": [
+      "distances"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "ip",
+     "configuration": {
+      "hnsw": {
+       "space": "ip"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${4.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${4.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       2,
+       0,
+       0
+      ]
+     ],
+     "n_results": 4,
+     "include": [
+      "distances"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "where_filters",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "color": "blue"
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "n": {
+       "$gt": 1
+      }
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$and": [
+       {
+        "color": "blue"
+       },
+       {
+        "n": {
+         "$lte": 3
+        }
+       }
+      ]
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$or": [
+       {
+        "color": "red"
+       },
+       {
+        "ok": true
+       }
+      ]
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "color": {
+       "$in": [
+        "red",
+        "green"
+       ]
+      }
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "color": {
+       "$nin": [
+        "red"
+       ]
+      }
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "color": {
+       "$ne": "blue"
+      }
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "tags": {
+       "$ne": "x"
+      }
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     "n_results": 5,
+     "where": {
+      "color": "blue"
+     },
+     "include": [
+      "distances"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "where_document",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$contains": "apple"
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$not_contains": "apple"
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$contains": "Apple"
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$or": [
+       {
+        "$contains": "sky"
+       },
+       {
+        "$contains": "pie"
+       }
+      ]
+     },
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$regex": "^deep"
+     },
+     "include": []
+    }
+   }
+  ]
+ },
+ {
+  "name": "update_upsert_delete",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "a",
+      "zz"
+     ],
+     "metadatas": [
+      {
+       "color": "pink"
+      },
+      {
+       "x": 1
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "a"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/upsert",
+    "body": {
+     "ids": [
+      "a",
+      "e"
+     ],
+     "embeddings": [
+      [
+       1,
+       1,
+       0
+      ],
+      [
+       0,
+       1,
+       1
+      ]
+     ],
+     "documents": [
+      "new a",
+      "new e"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "a",
+      "e"
+     ],
+     "include": [
+      "documents",
+      "metadatas",
+      "embeddings"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "ids": [
+      "b",
+      "zz"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "color": "blue"
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": []
+    }
+   }
+  ]
+ },
+ {
+  "name": "add_errors",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "a"
+     ],
+     "embeddings": [
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ]
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a"
+     ],
+     "embeddings": [
+      [
+       1,
+       0
+      ]
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "b"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a"
+     ],
+     "embeddings": [
+      [
+       5,
+       5
+      ]
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "embeddings"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [],
+     "embeddings": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "x",
+      "y"
+     ],
+     "embeddings": [
+      [
+       1,
+       0
+      ]
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "m"
+     ],
+     "embeddings": [
+      [
+       1,
+       0
+      ]
+     ],
+     "metadatas": [
+      {
+       "bad": {
+        "nested": 1
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_errors",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0
+      ]
+     ],
+     "n_results": 1
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     "n_results": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     "n_results": 1,
+     "where": {
+      "color": "blue",
+      "n": 3
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$and": [
+       {
+        "color": "blue"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "n_results": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "missing_and_bad_names",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/nosuchcoll"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "ab"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "bad name!"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "-start"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/00000000-0000-0000-0000-000000000000/get",
+    "body": {}
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/00000000-0000-0000-0000-000000000000/count"
+   }
+  ]
+ }
+]

@@ -1,0 +1,4185 @@
+[
+ {
+  "name": "db_and_collection_lifecycle",
+  "service": "chroma",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs",
+     "metadata": {
+      "a": 1,
+      "b": "x"
+     }
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       },
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       }
+      }
+     },
+     "metadata": {
+      "b": "x",
+      "a": 1
+     },
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/docs",
+    "body": null,
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "metadata": {
+      "a": 1,
+      "b": "x"
+     },
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": null,
+    "status": 200,
+    "response": [
+     {
+      "id": "<uuid-1>",
+      "name": "docs",
+      "configuration_json": {
+       "hnsw": {
+        "space": "l2",
+        "ef_construction": 100,
+        "ef_search": 100,
+        "max_neighbors": 16,
+        "resize_factor": 1.2,
+        "sync_threshold": 1000
+       },
+       "spann": null,
+       "embedding_function": null
+      },
+      "schema": {
+       "defaults": {
+        "string": {
+         "fts_index": {
+          "enabled": false,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": true,
+          "config": {}
+         }
+        },
+        "float_list": {
+         "vector_index": {
+          "enabled": false,
+          "config": {
+           "space": "l2",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        },
+        "sparse_vector": {
+         "sparse_vector_index": {
+          "enabled": false,
+          "config": {
+           "embedding_function": {
+            "type": "unknown"
+           },
+           "bm25": false
+          }
+         }
+        },
+        "int": {
+         "int_inverted_index": {
+          "enabled": true,
+          "config": {}
+         }
+        },
+        "float": {
+         "float_inverted_index": {
+          "enabled": true,
+          "config": {}
+         }
+        },
+        "bool": {
+         "bool_inverted_index": {
+          "enabled": true,
+          "config": {}
+         }
+        }
+       },
+       "keys": {
+        "#embedding": {
+         "float_list": {
+          "vector_index": {
+           "enabled": true,
+           "config": {
+            "space": "l2",
+            "source_key": "#document",
+            "hnsw": {
+             "ef_construction": 100,
+             "max_neighbors": 16,
+             "ef_search": 100,
+             "num_threads": 8,
+             "batch_size": 100,
+             "sync_threshold": 1000,
+             "resize_factor": 1.2
+            }
+           }
+          }
+         }
+        },
+        "#document": {
+         "string": {
+          "fts_index": {
+           "enabled": true,
+           "config": {}
+          },
+          "string_inverted_index": {
+           "enabled": false,
+           "config": {}
+          }
+         }
+        }
+       }
+      },
+      "metadata": {
+       "a": 1,
+       "b": "x"
+      },
+      "dimension": null,
+      "tenant": "default_tenant",
+      "database": "${db}",
+      "log_position": 0,
+      "version": 0
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count",
+    "body": null,
+    "status": 200,
+    "response": 1
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    },
+    "status": 409,
+    "response": {
+     "error": "ChromaError",
+     "message": "Collection [docs] already exists"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs",
+     "get_or_create": true
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       },
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       }
+      }
+     },
+     "metadata": {
+      "b": "x",
+      "a": 1
+     },
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}",
+    "body": {
+     "new_name": "docs2",
+     "new_metadata": {
+      "c": 3
+     }
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/docs2",
+    "body": null,
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs2",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "metadata": {
+      "c": 3
+     },
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/docs2",
+    "body": null,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/docs2",
+    "body": null,
+    "status": 404,
+    "response": {
+     "error": "NotFoundError",
+     "message": "Collection [docs2] does not exist"
+    }
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/docs2",
+    "body": null,
+    "status": 404,
+    "response": {
+     "error": "NotFoundError",
+     "message": "Collection [docs2] does not exist"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "id": "<uuid-2>",
+     "name": "${db}",
+     "tenant": "default_tenant"
+    }
+   }
+  ]
+ },
+ {
+  "name": "collection_spaces_and_config",
+  "service": "chroma",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "l2"
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Validation error: name: Expected a name containing 3-512 characters from [a-zA-Z0-9._-], starting and ending with a character in [a-zA-Z0-9]. Got: l2"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "cos",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "cos",
+     "configuration_json": {
+      "hnsw": {
+       "space": "cosine",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "cosine",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "cosine",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "metadata": null,
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "ip",
+     "configuration": {
+      "hnsw": {
+       "space": "ip",
+       "ef_search": 50
+      }
+     }
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Validation error: name: Expected a name containing 3-512 characters from [a-zA-Z0-9._-], starting and ending with a character in [a-zA-Z0-9]. Got: ip"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "meta_space",
+     "metadata": {
+      "hnsw:space": "cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-2>",
+     "name": "meta_space",
+     "configuration_json": {
+      "hnsw": {
+       "space": "cosine",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "cosine",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "cosine",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "metadata": {
+      "hnsw:space": "cosine"
+     },
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/ip",
+    "body": null,
+    "status": 404,
+    "response": {
+     "error": "NotFoundError",
+     "message": "Collection [ip] does not exist"
+    }
+   }
+  ]
+ },
+ {
+  "name": "add_get_count",
+  "service": "chroma",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "metadata": null,
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    },
+    "status": 201,
+    "response": {}
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count",
+    "body": null,
+    "status": 200,
+    "response": 4
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {},
+    "status": 200,
+    "response": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": null,
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "uris": null,
+     "metadatas": [
+      {
+       "n": 1,
+       "tags": "x",
+       "color": "red"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "n": 4.5,
+       "color": "blue"
+      }
+     ],
+     "include": [
+      "documents",
+      "metadatas"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "c",
+      "a",
+      "zz"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a",
+      "c"
+     ],
+     "embeddings": null,
+     "documents": [
+      "red apple pie",
+      "blue sky"
+     ],
+     "uris": null,
+     "metadatas": [
+      {
+       "color": "red",
+       "tags": "x",
+       "n": 1
+      },
+      {
+       "color": "blue",
+       "ok": true,
+       "n": 3
+      }
+     ],
+     "include": [
+      "documents",
+      "metadatas"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 2,
+     "offset": 1
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "b",
+      "c"
+     ],
+     "embeddings": null,
+     "documents": [
+      "green apple",
+      "blue sky"
+     ],
+     "uris": null,
+     "metadatas": [
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "n": 3,
+       "color": "blue",
+       "ok": true
+      }
+     ],
+     "include": [
+      "documents",
+      "metadatas"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "embeddings",
+      "documents",
+      "metadatas"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.9,
+       0.1,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "uris": null,
+     "metadatas": [
+      {
+       "tags": "x",
+       "color": "red",
+       "n": 1
+      },
+      {
+       "n": 2,
+       "color": "green"
+      },
+      {
+       "n": 3,
+       "color": "blue",
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ],
+     "include": [
+      "embeddings",
+      "documents",
+      "metadatas"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "uris"
+     ],
+     "ids": [
+      "a"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": [
+      null
+     ],
+     "metadatas": null,
+     "include": [
+      "uris"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_l2",
+  "service": "chroma",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "metadata": null,
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    },
+    "status": 201,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     "n_results": 3
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      [
+       "a",
+       "b",
+       "d"
+      ]
+     ],
+     "embeddings": null,
+     "documents": [
+      [
+       "red apple pie",
+       "green apple",
+       "deep blue sea"
+      ]
+     ],
+     "uris": null,
+     "metadatas": [
+      [
+       {
+        "tags": "x",
+        "n": 1,
+        "color": "red"
+       },
+       {
+        "color": "green",
+        "n": 2
+       },
+       {
+        "n": 4.5,
+        "color": "blue"
+       }
+      ]
+     ],
+     "distances": [
+      [
+       0.0,
+       0.02,
+       2.0
+      ]
+     ],
+     "include": [
+      "documents",
+      "metadatas",
+      "distances"
+     ]
+    },
+    "ties": [
+     {
+      "0": [
+       "a"
+      ],
+      "0.02": [
+       "b"
+      ],
+      "2": [
+       "c",
+       "d"
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "n_results": 2,
+     "include": [
+      "distances",
+      "documents"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      [
+       "a",
+       "b"
+      ],
+      [
+       "d",
+       "b"
+      ]
+     ],
+     "embeddings": null,
+     "documents": [
+      [
+       "red apple pie",
+       "green apple"
+      ],
+      [
+       "deep blue sea",
+       "green apple"
+      ]
+     ],
+     "uris": null,
+     "metadatas": null,
+     "distances": [
+      [
+       0.0,
+       0.02
+      ],
+      [
+       0.0,
+       1.82
+      ]
+     ],
+     "include": [
+      "distances",
+      "documents"
+     ]
+    },
+    "ties": [
+     {
+      "0": [
+       "a"
+      ],
+      "0.02": [
+       "b"
+      ],
+      "2": [
+       "c",
+       "d"
+      ]
+     },
+     {
+      "0": [
+       "d"
+      ],
+      "1.82": [
+       "b"
+      ],
+      "2": [
+       "a",
+       "c"
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     "n_results": 10,
+     "include": [
+      "distances",
+      "metadatas",
+      "embeddings"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      [
+       "a",
+       "b",
+       "c",
+       "d"
+      ]
+     ],
+     "embeddings": [
+      [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.9,
+        0.1,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     ],
+     "documents": null,
+     "uris": null,
+     "metadatas": [
+      [
+       {
+        "color": "red",
+        "n": 1,
+        "tags": "x"
+       },
+       {
+        "color": "green",
+        "n": 2
+       },
+       {
+        "ok": true,
+        "color": "blue",
+        "n": 3
+       },
+       {
+        "n": 4.5,
+        "color": "blue"
+       }
+      ]
+     ],
+     "distances": [
+      [
+       0.0,
+       0.02,
+       2.0,
+       2.0
+      ]
+     ],
+     "include": [
+      "distances",
+      "metadatas",
+      "embeddings"
+     ]
+    },
+    "ties": [
+     {
+      "0": [
+       "a"
+      ],
+      "0.02": [
+       "b"
+      ],
+      "2": [
+       "c",
+       "d"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "query_cosine_and_ip",
+  "service": "chroma",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "cos",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "cos",
+     "configuration_json": {
+      "hnsw": {
+       "space": "cosine",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "cosine",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "cosine",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "metadata": null,
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    },
+    "status": 201,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       2,
+       0,
+       0
+      ]
+     ],
+     "n_results": 4,
+     "include": [
+      "distances"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      [
+       "a",
+       "b",
+       "c",
+       "d"
+      ]
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "distances": [
+      [
+       0.0,
+       0.0061163,
+       1.0,
+       1.0
+      ]
+     ],
+     "include": [
+      "distances"
+     ]
+    },
+    "ties": [
+     {
+      "0": [
+       "a"
+      ],
+      "0.0061163": [
+       "b"
+      ],
+      "1": [
+       "c",
+       "d"
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "ip",
+     "configuration": {
+      "hnsw": {
+       "space": "ip"
+      }
+     }
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Validation error: name: Expected a name containing 3-512 characters from [a-zA-Z0-9._-], starting and ending with a character in [a-zA-Z0-9]. Got: ip"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${4.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Collection ID is not a valid UUIDv4"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${4.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       2,
+       0,
+       0
+      ]
+     ],
+     "n_results": 4,
+     "include": [
+      "distances"
+     ]
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Collection ID is not a valid UUIDv4"
+    }
+   }
+  ]
+ },
+ {
+  "name": "where_filters",
+  "service": "chroma",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       },
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       }
+      }
+     },
+     "metadata": null,
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    },
+    "status": 201,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "color": "blue"
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "c",
+      "d"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "n": {
+       "$gt": 1
+      }
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$and": [
+       {
+        "color": "blue"
+       },
+       {
+        "n": {
+         "$lte": 3
+        }
+       }
+      ]
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "c"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$or": [
+       {
+        "color": "red"
+       },
+       {
+        "ok": true
+       }
+      ]
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a",
+      "c"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "color": {
+       "$in": [
+        "red",
+        "green"
+       ]
+      }
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a",
+      "b"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "color": {
+       "$nin": [
+        "red"
+       ]
+      }
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "color": {
+       "$ne": "blue"
+      }
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a",
+      "b"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "tags": {
+       "$ne": "x"
+      }
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     "n_results": 5,
+     "where": {
+      "color": "blue"
+     },
+     "include": [
+      "distances"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      [
+       "c",
+       "d"
+      ]
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "distances": [
+      [
+       2.0,
+       2.0
+      ]
+     ],
+     "include": [
+      "distances"
+     ]
+    },
+    "ties": [
+     {
+      "2": [
+       "c",
+       "d"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "where_document",
+  "service": "chroma",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       },
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       }
+      }
+     },
+     "metadata": null,
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    },
+    "status": 201,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$contains": "apple"
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a",
+      "b"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$not_contains": "apple"
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "c",
+      "d"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$contains": "Apple"
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$or": [
+       {
+        "$contains": "sky"
+       },
+       {
+        "$contains": "pie"
+       }
+      ]
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a",
+      "c"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$regex": "^deep"
+     },
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "d"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   }
+  ]
+ },
+ {
+  "name": "update_upsert_delete",
+  "service": "chroma",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "metadata": null,
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    },
+    "status": 201,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "a",
+      "zz"
+     ],
+     "metadatas": [
+      {
+       "color": "pink"
+      },
+      {
+       "x": 1
+      }
+     ]
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "a"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a"
+     ],
+     "embeddings": null,
+     "documents": [
+      "red apple pie"
+     ],
+     "uris": null,
+     "metadatas": [
+      {
+       "n": 1,
+       "tags": "x",
+       "color": "pink"
+      }
+     ],
+     "include": [
+      "documents",
+      "metadatas"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/upsert",
+    "body": {
+     "ids": [
+      "a",
+      "e"
+     ],
+     "embeddings": [
+      [
+       1,
+       1,
+       0
+      ],
+      [
+       0,
+       1,
+       1
+      ]
+     ],
+     "documents": [
+      "new a",
+      "new e"
+     ]
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "a",
+      "e"
+     ],
+     "include": [
+      "documents",
+      "metadatas",
+      "embeddings"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a",
+      "e"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       1.0
+      ]
+     ],
+     "documents": [
+      "new a",
+      "new e"
+     ],
+     "uris": null,
+     "metadatas": [
+      {
+       "color": "pink",
+       "n": 1,
+       "tags": "x"
+      },
+      null
+     ],
+     "include": [
+      "documents",
+      "metadatas",
+      "embeddings"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "ids": [
+      "b",
+      "zz"
+     ]
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "color": "blue"
+     }
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count",
+    "body": null,
+    "status": 200,
+    "response": 2
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": []
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a",
+      "e"
+     ],
+     "embeddings": null,
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": []
+    }
+   }
+  ]
+ },
+ {
+  "name": "add_errors",
+  "service": "chroma",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       },
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "metadata": null,
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "a"
+     ],
+     "embeddings": [
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    "status": 201,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a"
+     ],
+     "embeddings": [
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    "status": 201,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "b"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ]
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Collection expecting embedding with dimension of 2, got 3"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a"
+     ],
+     "embeddings": [
+      [
+       5,
+       5
+      ]
+     ]
+    },
+    "status": 201,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "embeddings"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "a"
+     ],
+     "embeddings": [
+      [
+       1.0,
+       0.0
+      ]
+     ],
+     "documents": null,
+     "uris": null,
+     "metadatas": null,
+     "include": [
+      "embeddings"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [],
+     "embeddings": []
+    },
+    "status": 201,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "x",
+      "y"
+     ],
+     "embeddings": [
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Inconsistent number of IDs, embeddings, documents, URIs and metadatas"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "m"
+     ],
+     "embeddings": [
+      [
+       1,
+       0
+      ]
+     ],
+     "metadatas": [
+      {
+       "bad": {
+        "nested": 1
+       }
+      }
+     ]
+    },
+    "status": 422,
+    "response": {
+     "error": "ChromaError",
+     "message": "Failed to deserialize the JSON body into the target type: metadatas[0].bad: data did not match any variant of untagged enum MetadataValue at line 1 column 75"
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_errors",
+  "service": "chroma",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "docs"
+    },
+    "status": 200,
+    "response": {
+     "id": "<uuid-1>",
+     "name": "docs",
+     "configuration_json": {
+      "hnsw": {
+       "space": "l2",
+       "ef_construction": 100,
+       "ef_search": 100,
+       "max_neighbors": 16,
+       "resize_factor": 1.2,
+       "sync_threshold": 1000
+      },
+      "spann": null,
+      "embedding_function": null
+     },
+     "schema": {
+      "defaults": {
+       "string": {
+        "fts_index": {
+         "enabled": false,
+         "config": {}
+        },
+        "string_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float_list": {
+        "vector_index": {
+         "enabled": false,
+         "config": {
+          "space": "l2",
+          "hnsw": {
+           "ef_construction": 100,
+           "max_neighbors": 16,
+           "ef_search": 100,
+           "num_threads": 8,
+           "batch_size": 100,
+           "sync_threshold": 1000,
+           "resize_factor": 1.2
+          }
+         }
+        }
+       },
+       "sparse_vector": {
+        "sparse_vector_index": {
+         "enabled": false,
+         "config": {
+          "embedding_function": {
+           "type": "unknown"
+          },
+          "bm25": false
+         }
+        }
+       },
+       "int": {
+        "int_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "float": {
+        "float_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       },
+       "bool": {
+        "bool_inverted_index": {
+         "enabled": true,
+         "config": {}
+        }
+       }
+      },
+      "keys": {
+       "#embedding": {
+        "float_list": {
+         "vector_index": {
+          "enabled": true,
+          "config": {
+           "space": "l2",
+           "source_key": "#document",
+           "hnsw": {
+            "ef_construction": 100,
+            "max_neighbors": 16,
+            "ef_search": 100,
+            "num_threads": 8,
+            "batch_size": 100,
+            "sync_threshold": 1000,
+            "resize_factor": 1.2
+           }
+          }
+         }
+        }
+       },
+       "#document": {
+        "string": {
+         "fts_index": {
+          "enabled": true,
+          "config": {}
+         },
+         "string_inverted_index": {
+          "enabled": false,
+          "config": {}
+         }
+        }
+       }
+      }
+     },
+     "metadata": null,
+     "dimension": null,
+     "tenant": "default_tenant",
+     "database": "${db}",
+     "log_position": 0,
+     "version": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "red apple pie",
+      "green apple",
+      "blue sky",
+      "deep blue sea"
+     ],
+     "metadatas": [
+      {
+       "color": "red",
+       "n": 1,
+       "tags": "x"
+      },
+      {
+       "color": "green",
+       "n": 2
+      },
+      {
+       "color": "blue",
+       "n": 3,
+       "ok": true
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ]
+    },
+    "status": 201,
+    "response": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0
+      ]
+     ],
+     "n_results": 1
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Collection expecting embedding with dimension of 3, got 2"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     "n_results": 0
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      []
+     ],
+     "embeddings": null,
+     "documents": [
+      []
+     ],
+     "uris": null,
+     "metadatas": [
+      []
+     ],
+     "distances": [
+      []
+     ],
+     "include": [
+      "documents",
+      "metadatas",
+      "distances"
+     ]
+    },
+    "ties": [
+     {
+      "0": [
+       "a"
+      ],
+      "0.02": [
+       "b"
+      ],
+      "2": [
+       "c",
+       "d"
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     "n_results": 1,
+     "where": {
+      "color": "blue",
+      "n": 3
+     }
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Invalid where clause"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$and": [
+       {
+        "color": "blue"
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "ids": [
+      "c",
+      "d"
+     ],
+     "embeddings": null,
+     "documents": [
+      "blue sky",
+      "deep blue sea"
+     ],
+     "uris": null,
+     "metadatas": [
+      {
+       "n": 3,
+       "ok": true,
+       "color": "blue"
+      },
+      {
+       "color": "blue",
+       "n": 4.5
+      }
+     ],
+     "include": [
+      "documents",
+      "metadatas"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "n_results": 1
+    },
+    "status": 422,
+    "response": {
+     "error": "ChromaError",
+     "message": "Failed to deserialize the JSON body into the target type: missing field `query_embeddings` at line 1 column 16"
+    }
+   }
+  ]
+ },
+ {
+  "name": "missing_and_bad_names",
+  "service": "chroma",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    },
+    "status": 200,
+    "response": {}
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/nosuchcoll",
+    "body": null,
+    "status": 404,
+    "response": {
+     "error": "NotFoundError",
+     "message": "Collection [nosuchcoll] does not exist"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "ab"
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Validation error: name: Expected a name containing 3-512 characters from [a-zA-Z0-9._-], starting and ending with a character in [a-zA-Z0-9]. Got: ab"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "bad name!"
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Validation error: name: Expected a name containing 3-512 characters from [a-zA-Z0-9._-], starting and ending with a character in [a-zA-Z0-9]. Got: bad name!"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "-start"
+    },
+    "status": 400,
+    "response": {
+     "error": "InvalidArgumentError",
+     "message": "Validation error: name: Expected a name containing 3-512 characters from [a-zA-Z0-9._-], starting and ending with a character in [a-zA-Z0-9]. Got: -start"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/00000000-0000-0000-0000-000000000000/get",
+    "body": {},
+    "status": 404,
+    "response": {
+     "error": "NotFoundError",
+     "message": "Collection [<uuid-1>] does not exist."
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/00000000-0000-0000-0000-000000000000/count",
+    "body": null,
+    "status": 404,
+    "response": {
+     "error": "NotFoundError",
+     "message": "Collection [<uuid-1>] does not exist."
+    }
+   }
+  ]
+ }
+]

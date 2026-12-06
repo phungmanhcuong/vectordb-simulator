@@ -8,10 +8,11 @@ sys.path.insert(0, str(HERE.parent))
 
 import veclab  # noqa: E402
 
-from vectordb_simulator import qdrant  # noqa: E402
+from vectordb_simulator import chroma, qdrant  # noqa: E402
 
 FIX = HERE / "fixtures"
 QDRANT_VERSIONS = qdrant.VERSIONS
+CHROMA_VERSIONS = chroma.VERSIONS
 
 
 def scenario_files(service: str) -> list:
@@ -25,3 +26,7 @@ def load(service: str, kind: str, name: str) -> list:
 def replay_qdrant(scenario: dict, version: str) -> dict:
     """Run one scenario in a fresh simulator of a version and return its masked recording."""
     return veclab.mask(veclab.run(scenario, qdrant.Simulator(version=version).request))
+
+
+def replay_chroma(scenario: dict, version: str) -> dict:
+    return veclab.mask(veclab.run(scenario, chroma.Simulator(version=version).request))

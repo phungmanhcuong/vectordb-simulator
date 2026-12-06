@@ -24,14 +24,49 @@ def names_for(scenario: dict, run_id: str) -> dict:
     return {k: f"{PREFIX}{run_id}-{k}" for k in scenario.get("resources", {})}
 
 
-def fill(value, names: dict):
+def _ref(answers: list, ref: str):
+    """${N.a.b.0} : the value at a path of the answer of step N (N from 0)."""
+    n, *path = ref.split(".")
+    v = answers[int(n)] if int(n) < len(answers) else None
+    for part in path:
+        if isinstance(v, list) and part.isdigit():
+            v = v[int(part)] if int(part) < len(v) else None
+        elif isinstance(v, dict):
+            v = v.get(part)
+        else:
+            v = None
+    return v
+
+
+def fill(value, names: dict, answers: list | None = None):
     if isinstance(value, str):
+        if answers is not None:
+            whole = re.fullmatch(r"\$\{(\d+(?:\.[A-Za-z0-9_]+)*)\}", value)
+            if whole:
+                return _ref(answers, whole.group(1))
+            value = re.sub(r"\$\{(\d+(?:\.[A-Za-z0-9_]+)*)\}", lambda m: str(_ref(answers, m.group(1))), value)
         return re.sub(r"\$\{([a-z][a-z0-9]{0,5})\}", lambda m: names.get(m.group(1), m.group(0)), value)
     if isinstance(value, dict):
-        return {fill(k, names): fill(v, names) for k, v in value.items()}
+        return {fill(k, names, answers): fill(v, names, answers) for k, v in value.items()}
     if isinstance(value, list):
-        return [fill(v, names) for v in value]
+        return [fill(v, names, answers) for v in value]
     return value
+
+
+CHROMA_DB = re.compile(r"^/api/v2/tenants/default_tenant/databases/([^/]+)(/.*)?$")
+
+
+def check_chroma(method: str, path: str, body, owned: dict):
+    plain = path.split("?")[0]
+    mine = tuple(owned.values())
+    if (method, plain) == ("POST", "/api/v2/tenants/default_tenant/databases"):
+        name = (body or {}).get("name") if isinstance(body, dict) else None
+        if not (isinstance(name, str) and (name.startswith(mine) or name in HARMLESS)):
+            raise NotAllowed("a database must be one of the scenario's")
+        return
+    m = CHROMA_DB.match(plain)
+    if not m or not (m.group(1).startswith(mine) or m.group(1) in HARMLESS):
+        raise NotAllowed(f"path {path!r} is not inside a database of this scenario")
 
 
 def check_qdrant(method: str, path: str, body, owned: dict):
@@ -55,13 +90,15 @@ def check_qdrant(method: str, path: str, body, owned: dict):
 def run(scenario: dict, send, run_id: str = "") -> dict:
     run_id = run_id or uuid.uuid4().hex[:10]
     owned = names_for(scenario, run_id)
-    steps = []
+    steps, answers = [], []
     for st in scenario["steps"]:
         method = st["method"].upper()
-        path = fill(st["path"], owned)
-        body = fill(st.get("body"), owned) if "body" in st else None
+        path = fill(st["path"], owned, answers)
+        body = fill(st.get("body"), owned, answers) if "body" in st else None
         if scenario.get("service", "qdrant") == "qdrant":
             check_qdrant(method, path, body, owned)
+        else:
+            check_chroma(method, path, body, owned)
         try:
             status, answer = send(method, path, body)
         except Exception as e:  # noqa: BLE001  (a simulator that raises is a result: it counts as a difference)
@@ -69,7 +106,11 @@ def run(scenario: dict, send, run_id: str = "") -> dict:
         rec = {"method": method, "path": st["path"], "body": st.get("body"), "status": status, "response": answer}
         if status == 200 and method == "POST" and re.search(r"/points/(search|query)(/batch)?$", path.split("?")[0]):
             rec["ties"] = _ties(send, path, body)
+        if status == 200 and method == "POST" and scenario.get("service") == "chroma" and path.endswith("/query") \
+                and isinstance(body, dict):
+            rec["ties"] = _chroma_ties(send, path, body)
         steps.append(rec)
+        answers.append(answer)
     return {"name": scenario["name"], "service": scenario.get("service", "qdrant"), "names": owned, "steps": steps}
 
 
@@ -95,8 +136,45 @@ def _ties(send, path: str, body) -> list:
     return out
 
 
+def _chroma_ties(send, path: str, body: dict) -> list:
+    """Every id per distance for each query embedding, from the same query with a much larger n_results."""
+    wide = {**body, "n_results": int(body.get("n_results", 10) or 10) + 100, "include": ["distances"]}
+    status, answer = send("POST", path, wide)
+    out = []
+    if isinstance(answer, dict) and isinstance(answer.get("ids"), list):
+        for ids, ds in zip(answer["ids"], answer.get("distances") or []):
+            groups: dict = {}
+            for i, d in zip(ids, ds or []):
+                groups.setdefault(_score_key(d), []).append(i)
+            out.append(groups)
+    return out
+
+
+def _chroma_hits(resp):
+    """Chroma's column answer of a query as one list of hits per query embedding (score = distance)."""
+    if not isinstance(resp, dict) or not isinstance(resp.get("ids"), list) or not resp["ids"] or \
+            not isinstance(resp["ids"][0], list) or not isinstance(resp.get("distances"), list):
+        return None
+    out = []
+    for n, ids in enumerate(resp["ids"]):
+        hits = []
+        for i, pid in enumerate(ids):
+            h = {"id": pid, "score": resp["distances"][n][i]}
+            for col in ("embeddings", "documents", "metadatas", "uris"):
+                if isinstance(resp.get(col), list):
+                    h[col] = resp[col][n][i]
+            hits.append(h)
+        out.append(hits)
+    return out
+
+
 def _score_key(score) -> str:
     return f"{score:.5g}" if isinstance(score, float) else str(score)
+
+
+def cleanup_chroma(send, names: dict):
+    for n in names.values():
+        send("DELETE", f"/api/v2/tenants/default_tenant/databases/{n}", None)
 
 
 def cleanup_qdrant(send, names: dict):
@@ -108,16 +186,21 @@ def cleanup_qdrant(send, names: dict):
         send("DELETE", "/collections/" + n, None)
 
 
-VOLATILE = {"time", "created_at"}
-SCORE_KEYS = {"score", "scores"}
+VOLATILE = {"time", "created_at", "nanosecond heartbeat"}
+SCORE_KEYS = {"score", "scores", "distances"}
+UUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
 
 def mask(record: dict) -> dict:
     names = {v: "${" + k + "}" for k, v in record["names"].items()}
 
+    uuids: dict = {}
+
     def text(s: str) -> str:
         for real, ph in sorted(names.items(), key=lambda x: -len(x[0])):
             s = s.replace(real, ph)
+        if record.get("service") == "chroma":            # generated ids: numbered in order of first appearance
+            s = UUID_RE.sub(lambda m: uuids.setdefault(m.group(0).lower(), f"<uuid-{len(uuids) + 1}>"), s)
         return re.sub(PREFIX + r"[0-9a-f]{10}-", PREFIX + "<run>-", s)
 
     def walk(v, key=None):
@@ -229,6 +312,16 @@ def _matrix_rows(resp):
 def same_response(a, b, body, ties=None) -> bool:
     if a == b:
         return True
+    ca, cb = _chroma_hits(a), _chroma_hits(b)
+    if ca is not None and cb is not None:
+        strip = {k: v for k, v in a.items() if k not in ("ids", "distances", "embeddings", "documents", "metadatas",
+                                                        "uris")}
+        other = {k: v for k, v in b.items() if k not in ("ids", "distances", "embeddings", "documents", "metadatas",
+                                                        "uris")}
+        limit = int((body or {}).get("n_results", 10) or 10)
+        return strip == other and len(ca) == len(cb) and all(
+            same_hits(x, y, limit, 0, (ties or [{}] * len(ca))[n] if n < len(ties or []) else None)
+            for n, (x, y) in enumerate(zip(ca, cb)))
     a, b = _groups_in_order(a), _groups_in_order(b)
     if a == b:
         return True
