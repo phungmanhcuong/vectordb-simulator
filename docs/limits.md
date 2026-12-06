@@ -107,9 +107,11 @@ Each remaining difference in the recorded files was checked against the real ser
   collections (8 and 4 times). The order of equal fused scores is not fixed on the server, so no answer matches every
   run; the simulator gives one of them.
 - **Qdrant sparse IDF with hybrid fusion**: the real server answered differently when the same file was recorded twice.
-- **Qdrant MMR at a diversity of exactly 0.5** on a query that equals a stored point: every candidate then scores 0 and
-  real Qdrant breaks the tie in a fixed but undocumented order (12 of 12 runs alike); no float32 variant of the
-  published formula reproduces it. Every other diversity from 0 to 1 matches (measured sweep).
+- **Qdrant's order of equal scores**: real Qdrant 1.20.3 returned points with the same score in a different order on
+  8 of 8 fresh collections (a collection has 4 segments, merged per search). Where such a tie decides what comes next
+  (an MMR pick among equal candidates, a page boundary), no answer matches every run. MMR itself follows Qdrant's code
+  (lib/shard/src/query/mmr): float32 lambda = 1 - diversity, the candidates in an IndexSet with swap_remove, the last
+  of equal maxima picked.
 - **Qdrant's multilingual tokenizer** splits Japanese and Chinese with dictionaries (Lindera, Jieba): `東京都` gives
   `東京` + `都`, but `渋谷区` stays one word. The simulator cuts CJK text into substrings and cannot know the
   dictionary's words.

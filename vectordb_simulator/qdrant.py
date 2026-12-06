@@ -1425,17 +1425,21 @@ class Simulator(Persistent):
         pool_size = mmr.get("candidates_limit", q.get("limit", 10))
         pool = self._rank(c, sp, vec, {**q, "limit": pool_size, "offset": 0}, exclude=exclude, candidates=candidates)
         rel = {p.id: sp.internal(s) if sp.kind == "dense" else s for p, s in pool}
+        lam = f32(1.0 - f32(div))                      # Qdrant keeps lambda = 1 - diversity, in float32
         picked: list = []
-        left = list(pool)
+        left = list(pool)                              # Qdrant's IndexSet, in the order of the search
         while left and len(picked) < q.get("limit", 10):
             def value(item):
                 p = item[0]
                 near = max((sp.similarity(p.vectors[sp.name], o.vectors[sp.name], c.stats) for o, _ in picked),
                            default=None)
-                return rel[p.id] if near is None else (1 - div) * rel[p.id] - div * near
-            best = max(left, key=value)
-            picked.append(best)
-            left.remove(best)
+                return rel[p.id] if near is None else f32(f32(lam * rel[p.id]) - f32(f32(1.0 - lam) * near))
+            scores = [value(item) for item in left]
+            top = max(scores)
+            at = max(i for i, s in enumerate(scores) if s == top)    # Rust's max_by_key: the last of equal maxima
+            picked.append(left[at])
+            left[at] = left[-1]                        # IndexSet::swap_remove: the last element takes its place
+            left.pop()
         return [(p, s, None) for p, s in picked]
 
     def _examples(self, c, sp, items, lookup):
