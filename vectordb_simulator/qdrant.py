@@ -230,7 +230,7 @@ class Simulator(Persistent):
         c = self.collections.get(name)
         if c is None:
             raise QError(404, f"Not found: Collection `{name}` doesn't exist!")
-        shards = int((c.config or {}).get("shard_number", 1))
+        shards = max(1, int((c.config or {}).get("shard_number") or 1))
         count = len(c.core.points)
         local = [{"shard_id": i, "points_count": count // shards + (1 if i < count % shards else 0), "state": "Active"}
                  for i in range(shards)]

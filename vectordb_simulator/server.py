@@ -32,25 +32,26 @@ class Text(str):
 
 
 OPEN = ("/", "/healthz", "/livez", "/readyz")       # answered without a key (recorded on Qdrant 1.20.3)
-READS = re.compile(r"^/collections/[^/]+/points(/(search|query|scroll|count|recommend|discover)(/batch|/groups)?)?$")
+READS = re.compile(r"^/collections/[^/]+/(points(/(search|query|scroll|count|recommend|discover)(/batch|/groups|/matrix/"
+                   r"(pairs|offsets))?)?|facet)$")
 
 
 def _refusal(keys: dict, method: str, path: str, headers) -> "tuple | None":
     """Qdrant's API keys (QDRANT__SERVICE__API_KEY, READ_ONLY_API_KEY): the answer for a request a key does not
     allow, or None. Recorded on Qdrant 1.20.3, tests/fixtures/qdrant_api_key.json."""
-    if not keys.get("api_key") or path.split("?", 1)[0].rstrip("/") in OPEN or path.split("?", 1)[0] == "/":
+    plain = "/" + "/".join(x for x in path.split("?", 1)[0].split("/") if x)     # as Qdrant's router reads it
+    if not keys.get("api_key") or (plain in OPEN and method in ("GET", "HEAD")):
         return None
-    given = headers.get("api-key")
+    given = headers.get("api-key") or None
     auth = headers.get("Authorization") or ""
     if given is None and auth.lower().startswith("bearer "):
-        given = auth[7:].strip()
+        given = auth[7:].strip() or None
     if given is None:
         return 401, Text("Must provide an API key or an Authorization bearer token")
     if given == keys["api_key"]:
         return None
     if given != keys.get("read_only_api_key"):
         return 401, Text("Invalid API key or JWT")
-    plain = path.split("?", 1)[0].rstrip("/")
     reading = method in ("GET", "HEAD") or (method == "POST" and READS.match(plain) is not None)   # search, scroll, get
     return None if reading else (403, {"status": {"error": "Forbidden: Global manage access is required"}})
 
@@ -126,8 +127,12 @@ class Server:
     def __init__(self, sim, host: str = "127.0.0.1", port: int = 0, api_key: "str | None" = None,
                  read_only_api_key: "str | None" = None):
         self.sim = sim
+        if api_key == "" or read_only_api_key == "":
+            raise ValueError("an API key may not be empty")
         if read_only_api_key and not api_key:
             raise ValueError("read_only_api_key needs api_key, as on Qdrant")
+        if api_key and type(sim).__module__.endswith("chroma"):
+            raise ValueError("API keys are simulated for Qdrant only")
         keys = {"api_key": api_key, "read_only_api_key": read_only_api_key}
         self.httpd = ThreadingHTTPServer((host, port), _handler(sim, keys))
         self.httpd.daemon_threads = True

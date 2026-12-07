@@ -7,6 +7,10 @@
   real Qdrant 1.20.3 (recorded: 401 texts, 403 for writes with the read-only key, open health checks).
 - `GET /cluster` and `GET /collections/{name}/cluster` (recorded on 1.20.3).
 - pytest fixtures `qdrant_server`, `chroma_server`, `qdrant_sim`, `chroma_sim` (`pytest11` entry point).
+- Fixed after the Gemini review of the diff (checked in the code): empty API keys are refused; an empty `api-key`
+  header falls back to `Authorization: Bearer`; health checks are open for GET only; `//` paths are read as Qdrant's
+  router reads them; facet and distance-matrix requests count as reads; API keys apply to Qdrant only; a
+  `shard_number` of null or 0 counts as 1.
 - Docs: [quickstart](docs/quickstart.md), [recipes](docs/recipes.md), [migrating](docs/migrating.md),
   [FAQ](docs/faq.md); every Python block runs in the tests.
 

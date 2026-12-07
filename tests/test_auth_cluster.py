@@ -81,3 +81,23 @@ def test_collection_cluster_info():
         {k: v for k, v in want.items() if k not in ("peer_id", "local_shards")}
     assert [s["shard_id"] for s in got["local_shards"]] == [s["shard_id"] for s in want["local_shards"]]
     assert sum(s["points_count"] for s in got["local_shards"]) == sum(s["points_count"] for s in want["local_shards"])
+
+
+def test_review_fixes():
+    import pytest
+
+    from vectordb_simulator.chroma import Simulator as Chroma
+    with pytest.raises(ValueError):
+        Simulator().start(api_key="")
+    with pytest.raises(ValueError):
+        Chroma().start(api_key="x")
+    server = Simulator(version="1.20").start(api_key="k", read_only_api_key="r")
+    try:
+        b = server.url
+        assert call(b, "GET", "/collections", {"api-key": "", "Authorization": "Bearer k"})["status"] == 200
+        assert call(b, "DELETE", "/healthz")["status"] == 401                  # open for GET only
+        assert call(b, "GET", "//collections")["status"] == 401
+        call(b, "PUT", "/collections/c", {"api-key": "k"}, {"vectors": {"size": 2, "distance": "Dot"}})
+        assert call(b, "POST", "/collections/c/facet", {"api-key": "r"}, {"key": "x"})["status"] != 403
+    finally:
+        server.stop()
