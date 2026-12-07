@@ -7,4 +7,4 @@ from .hnsw import HNSW
 
 __all__ = ["METRICS", "AlreadyExists", "BadVector", "Collection", "CoreError", "HNSW", "Hit", "NotFound", "Point",
            "Space", "Store"]
-__version__ = "0.1.0.dev0"
+__version__ = "0.2.0"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vectordb-simulator"
-version = "0.1.0"
+version = "0.2.0"
 description = "Vector databases in memory for tests, with the answers of real Qdrant and Chroma"
 readme = "README.md"
 license = "Apache-2.0"
@@ -15,6 +15,9 @@ keywords = ["vector", "vector-database", "qdrant", "chroma", "hnsw", "simulator"
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+
+[project.entry-points.pytest11]
+vectordb_simulator = "vectordb_simulator.pytest_plugin"
 
 [project.scripts]
 vectordb-simulator = "vectordb_simulator.server:main"

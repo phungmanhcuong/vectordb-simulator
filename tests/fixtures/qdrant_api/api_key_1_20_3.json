@@ -1,0 +1,111 @@
+{
+ "no_key_list": {
+  "status": 401,
+  "body": "Must provide an API key or an Authorization bearer token"
+ },
+ "wrong_key_list": {
+  "status": 401,
+  "body": "Invalid API key or JWT"
+ },
+ "key_list": {
+  "status": 200,
+  "body": {
+   "result": {
+    "collections": []
+   },
+   "status": "ok"
+  }
+ },
+ "bearer_list": {
+  "status": 200,
+  "body": {
+   "result": {
+    "collections": []
+   },
+   "status": "ok"
+  }
+ },
+ "bad_bearer": {
+  "status": 401,
+  "body": "Invalid API key or JWT"
+ },
+ "readonly_list": {
+  "status": 200,
+  "body": {
+   "result": {
+    "collections": []
+   },
+   "status": "ok"
+  }
+ },
+ "readonly_create": {
+  "status": 403,
+  "body": {
+   "status": {
+    "error": "Forbidden: Global manage access is required"
+   }
+  }
+ },
+ "key_create": {
+  "status": 200,
+  "body": {
+   "result": true,
+   "status": "ok"
+  }
+ },
+ "readonly_search": {
+  "status": 200,
+  "body": {
+   "result": [],
+   "status": "ok"
+  }
+ },
+ "readonly_upsert": {
+  "status": 403,
+  "body": {
+   "status": {
+    "error": "Forbidden: Global manage access is required"
+   }
+  }
+ },
+ "no_key_root": {
+  "status": 200,
+  "body": {
+   "title": "qdrant - vector search engine",
+   "version": "1.20.3",
+   "commit": "0e7061a7ad2e0660ca7507ad154eb2e95e6f51c6"
+  }
+ },
+ "no_key_healthz": {
+  "status": 200,
+  "body": "healthz check passed"
+ },
+ "no_key_readyz": {
+  "status": 200,
+  "body": "all shards are ready"
+ },
+ "key_delete": {
+  "status": 200,
+  "body": {
+   "result": true,
+   "status": "ok"
+  }
+ },
+ "cluster": {
+  "status": 200,
+  "body": {
+   "result": {
+    "status": "disabled"
+   },
+   "status": "ok"
+  }
+ },
+ "collection_cluster_missing": {
+  "status": 404,
+  "body": {
+   "status": {
+    "error": "Not found: Collection `simtest-none` doesn't exist!"
+   }
+  }
+ }
+}

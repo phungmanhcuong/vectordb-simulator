@@ -30,3 +30,10 @@ def replay_qdrant(scenario: dict, version: str) -> dict:
 
 def replay_chroma(scenario: dict, version: str) -> dict:
     return veclab.mask(veclab.run(scenario, chroma.Simulator(version=version).request))
+
+# the fixtures come from the pytest11 entry point once the package is installed; from a plain checkout, load them
+import importlib.metadata as _md  # noqa: E402
+
+PLUGIN_INSTALLED = any(ep.value == "vectordb_simulator.pytest_plugin" for ep in _md.entry_points(group="pytest11"))
+if not PLUGIN_INSTALLED:
+    pytest_plugins = ["vectordb_simulator.pytest_plugin"]

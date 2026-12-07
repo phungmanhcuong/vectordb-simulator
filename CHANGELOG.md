@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0] - 2026-12-07
+
+### Added
+- Qdrant API keys on the HTTP server (`start(api_key=..., read_only_api_key=...)`, `serve --api-key`), answering as
+  real Qdrant 1.20.3 (recorded: 401 texts, 403 for writes with the read-only key, open health checks).
+- `GET /cluster` and `GET /collections/{name}/cluster` (recorded on 1.20.3).
+- pytest fixtures `qdrant_server`, `chroma_server`, `qdrant_sim`, `chroma_sim` (`pytest11` entry point).
+- Docs: [quickstart](docs/quickstart.md), [recipes](docs/recipes.md), [migrating](docs/migrating.md),
+  [FAQ](docs/faq.md); every Python block runs in the tests.
+
 ## 0.1.0 - 2026-12-06
 
 - `Simulator().start()` and `vectordb-simulator serve --kind qdrant|chroma [--version] [--port] [--path]`: the

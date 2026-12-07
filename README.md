@@ -113,5 +113,6 @@ then fixed; a held-out file per front was scored once on a frozen engine.
 The rest of each file is nondeterminism of the real server (recorded twice to tell) or a limit listed in
 [docs/limits.md](docs/limits.md). The tests replay every recording: `pytest -q`.
 
-More: [how it works](docs/how-it-works.md) · [versions](docs/versions.md) · [limits](docs/limits.md) ·
+More: [quickstart and pytest fixtures](docs/quickstart.md) · [recipes](docs/recipes.md) · [migrating](docs/migrating.md) ·
+[FAQ](docs/faq.md) · [how it works](docs/how-it-works.md) · [versions](docs/versions.md) · [limits](docs/limits.md) ·
 [comparison with other test doubles](docs/comparison.md) · [changelog](CHANGELOG.md)

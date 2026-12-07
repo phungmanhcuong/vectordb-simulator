@@ -224,6 +224,19 @@ class Simulator(Persistent):
     def major(self) -> tuple:
         return tuple(int(x) for x in self.version.split("."))
 
+    def _cluster_info(self, name: str) -> dict:
+        """GET /collections/{name}/cluster on a single node: every shard local and Active (recorded). How real Qdrant
+        spreads points over several shards is its own hash; here they go round-robin by insertion order."""
+        c = self.collections.get(name)
+        if c is None:
+            raise QError(404, f"Not found: Collection `{name}` doesn't exist!")
+        shards = int((c.config or {}).get("shard_number", 1))
+        count = len(c.core.points)
+        local = [{"shard_id": i, "points_count": count // shards + (1 if i < count % shards else 0), "state": "Active"}
+                 for i in range(shards)]
+        return {"peer_id": self.__dict__.setdefault("_peer_id", 2031724328618094), "shard_count": shards,
+                "local_shards": local, "remote_shards": [], "shard_transfers": []}
+
     # ---- entry -----------------------------------------------------------------------------------------------
     def _handle(self, method: str, path: str, body=None) -> tuple:
         started = time.perf_counter()
@@ -258,6 +271,10 @@ class Simulator(Persistent):
         url, _, query = path.partition("?")
         params = dict(p.partition("=")[::2] for p in query.split("&") if p)
         parts = [p for p in url.split("/") if p]
+        if parts == ["cluster"] and method == "GET":            # a single node, no distributed mode (recorded)
+            return 200, {"status": "disabled"}
+        if len(parts) == 3 and parts[0] == "collections" and parts[2] == "cluster" and method == "GET":
+            return 200, self._cluster_info(parts[1])
         if parts == ["collections"] and method == "GET":
             return 200, {"collections": [{"name": n} for n in self.collections]}
         if parts == ["aliases"] and method == "GET":

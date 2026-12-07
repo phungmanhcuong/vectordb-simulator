@@ -96,7 +96,10 @@ score was stored: on 1.5 a `$contains` operand must be one scalar, and query emb
 ## HTTP server
 
 - **Qdrant's gRPC API is not served**, only REST (qdrant-client works with `prefer_grpc=False`, its default).
-- `/telemetry`, `/metrics`, `/cluster` and snapshots of Qdrant, and Chroma's `/openapi.json`, are not simulated.
+- `/telemetry`, `/metrics`, snapshots and distributed mode of Qdrant, and Chroma's `/openapi.json`, are not simulated.
+  `/cluster` answers a single node (`disabled`) and `/collections/{name}/cluster` lists local, Active shards (recorded);
+  how points spread over several shards is Qdrant's hash, here round-robin.
+- Qdrant API keys (`api_key=`, `read_only_api_key=`) are checked as recorded on 1.20.3; JWT tokens with claims are not.
 - One process per state folder; the server is threaded, requests to one simulator run one at a time.
 
 ## What is left, and why it cannot be matched (measured 2026-12-06)

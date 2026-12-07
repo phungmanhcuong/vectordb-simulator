@@ -1,0 +1,59 @@
+{
+ "create": {
+  "status": 200,
+  "body": {
+   "result": true,
+   "status": "ok"
+  }
+ },
+ "upsert": {
+  "status": 200,
+  "body": {
+   "result": {
+    "operation_id": 1,
+    "status": "completed"
+   },
+   "status": "ok"
+  }
+ },
+ "collection_cluster": {
+  "status": 200,
+  "body": {
+   "result": {
+    "peer_id": 2031724328618094,
+    "shard_count": 2,
+    "local_shards": [
+     {
+      "shard_id": 0,
+      "points_count": 4,
+      "state": "Active"
+     },
+     {
+      "shard_id": 1,
+      "points_count": 1,
+      "state": "Active"
+     }
+    ],
+    "remote_shards": [],
+    "shard_transfers": []
+   },
+   "status": "ok"
+  }
+ },
+ "cluster": {
+  "status": 200,
+  "body": {
+   "result": {
+    "status": "disabled"
+   },
+   "status": "ok"
+  }
+ },
+ "delete": {
+  "status": 200,
+  "body": {
+   "result": true,
+   "status": "ok"
+  }
+ }
+}

@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import http.client
 import json
+import re
 import signal
 import sys
 import threading
@@ -30,7 +31,33 @@ class Text(str):
     """An answer sent as text/plain (Qdrant's health checks), not as JSON."""
 
 
-def _handler(sim):
+OPEN = ("/", "/healthz", "/livez", "/readyz")       # answered without a key (recorded on Qdrant 1.20.3)
+READS = re.compile(r"^/collections/[^/]+/points(/(search|query|scroll|count|recommend|discover)(/batch|/groups)?)?$")
+
+
+def _refusal(keys: dict, method: str, path: str, headers) -> "tuple | None":
+    """Qdrant's API keys (QDRANT__SERVICE__API_KEY, READ_ONLY_API_KEY): the answer for a request a key does not
+    allow, or None. Recorded on Qdrant 1.20.3, tests/fixtures/qdrant_api_key.json."""
+    if not keys.get("api_key") or path.split("?", 1)[0].rstrip("/") in OPEN or path.split("?", 1)[0] == "/":
+        return None
+    given = headers.get("api-key")
+    auth = headers.get("Authorization") or ""
+    if given is None and auth.lower().startswith("bearer "):
+        given = auth[7:].strip()
+    if given is None:
+        return 401, Text("Must provide an API key or an Authorization bearer token")
+    if given == keys["api_key"]:
+        return None
+    if given != keys.get("read_only_api_key"):
+        return 401, Text("Invalid API key or JWT")
+    plain = path.split("?", 1)[0].rstrip("/")
+    reading = method in ("GET", "HEAD") or (method == "POST" and READS.match(plain) is not None)   # search, scroll, get
+    return None if reading else (403, {"status": {"error": "Forbidden: Global manage access is required"}})
+
+
+def _handler(sim, keys=None):
+    keys = keys or {}
+
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "vectordb-simulator"
@@ -61,6 +88,12 @@ def _handler(sim):
 
         def _answer(self):
             method = self.command.upper()
+            refused = _refusal(keys, method, self.path, self.headers)
+            if refused is not None:
+                self._body()
+                status, out = refused
+                self._send(method, status, out)
+                return
             try:
                 status, out = sim.request("GET" if method == "HEAD" else method, self.path, self._body())
             except http.client.RemoteDisconnected:      # the real server drops this request's connection unanswered
@@ -68,6 +101,9 @@ def _handler(sim):
                 return
             except Exception as e:  # noqa: BLE001   (a simulator bug must not kill the server)
                 status, out = 500, {"error": "InternalError", "message": f"simulator error: {e!r}"}
+            self._send(method, status, out)
+
+        def _send(self, method, status, out):
             if isinstance(out, Text):
                 data, kind = out.encode(), "text/plain; charset=utf-8"
             else:
@@ -87,9 +123,13 @@ def _handler(sim):
 class Server:
     """A simulator served over HTTP on its own thread; ``url`` is where it listens."""
 
-    def __init__(self, sim, host: str = "127.0.0.1", port: int = 0):
+    def __init__(self, sim, host: str = "127.0.0.1", port: int = 0, api_key: "str | None" = None,
+                 read_only_api_key: "str | None" = None):
         self.sim = sim
-        self.httpd = ThreadingHTTPServer((host, port), _handler(sim))
+        if read_only_api_key and not api_key:
+            raise ValueError("read_only_api_key needs api_key, as on Qdrant")
+        keys = {"api_key": api_key, "read_only_api_key": read_only_api_key}
+        self.httpd = ThreadingHTTPServer((host, port), _handler(sim, keys))
         self.httpd.daemon_threads = True
         self.host, self.port = host, self.httpd.server_address[1]
         self.url = f"http://{host}:{self.port}"
@@ -123,6 +163,8 @@ def main(argv=None):
     serve.add_argument("--port", type=int, help="default: 6333 for Qdrant, 8000 for Chroma")
     serve.add_argument("--path", help="a folder that keeps the state across restarts")
     serve.add_argument("--snapshot-every", type=int, default=1000)
+    serve.add_argument("--api-key", help="Qdrant: require this key (api-key header or Authorization: Bearer)")
+    serve.add_argument("--read-only-api-key", help="Qdrant: a key that may only read")
     args = parser.parse_args(argv)
     if args.kind == "qdrant":
         from .qdrant import Simulator
@@ -133,7 +175,7 @@ def main(argv=None):
         options["version"] = args.version
     sim = Simulator(**options)
     port = args.port if args.port is not None else (6333 if args.kind == "qdrant" else 8000)
-    server = Server(sim, args.host, port)
+    server = Server(sim, args.host, port, api_key=args.api_key, read_only_api_key=args.read_only_api_key)
     print(f"{args.kind} {sim.version} simulator on {server.url}" + (f", state in {args.path}" if args.path else ""),
           flush=True)
     stop = threading.Event()
