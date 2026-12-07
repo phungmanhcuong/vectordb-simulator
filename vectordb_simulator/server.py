@@ -18,6 +18,7 @@ Qdrant's gRPC API is not served (REST only).
 from __future__ import annotations
 
 import argparse
+import copy
 import http.client
 import json
 import re
@@ -53,7 +54,45 @@ def _refusal(keys: dict, method: str, path: str, headers) -> "tuple | None":
     if given != keys.get("read_only_api_key"):
         return 401, Text("Invalid API key or JWT")
     reading = method in ("GET", "HEAD") or (method == "POST" and READS.match(plain) is not None)   # search, scroll, get
-    return None if reading else (403, {"status": {"error": "Forbidden: Global manage access is required"}})
+    return None if reading else (403, {"status": {"error": "Forbidden: Global manage access is required"}, "time": 0.0})
+
+
+def _dry_run(sim, method: str, path: str, body):
+    """The answer the request would get, from a throwaway copy of the state (nothing changes)."""
+    from .persist import SKIP
+    state = getattr(sim, "_state", None)
+    if state is None:
+        return None
+    clone = object.__new__(type(sim))
+    clone.__dict__.update(copy.deepcopy(state()))
+    for name in SKIP:
+        setattr(clone, name, None if name != "calls" else [])
+    try:
+        return clone._handle("GET" if method == "HEAD" else method, path, body)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _forbidden_or_error(sim, method: str, path: str, body, refused: tuple) -> tuple:
+    """A write with the read-only key (recorded on 1.20.3): point, payload, vector and index writes and alias
+    changes answer their own error first (a malformed body, a missing collection, a wrong dimension); collection
+    changes answer only a malformed body first; otherwise 403."""
+    plain = "/" + "/".join(x for x in path.split("?", 1)[0].split("/") if x)
+    parts = plain.strip("/").split("/")
+    dry = _dry_run(sim, method, path, body)
+    if dry is None:
+        return refused
+    if 200 <= dry[0] < 300:                      # an empty batch of operations needs no write access (recorded)
+        empty = isinstance(body, (dict, str)) and plain.endswith("/points/batch") and \
+            not (json.loads(body) if isinstance(body, str) else body).get("operations")
+        return dry if empty else refused
+    point_write = len(parts) >= 3 and parts[0] == "collections" and parts[2] == "points"
+    message = str(((dry[1] or {}).get("status") or {}).get("error", "")) if isinstance(dry[1], dict) else ""
+    early = dry[0] == 400 and message.startswith("Format error")
+    if early or (point_write and (dry[0] == 404 or message.startswith("Wrong input"))):
+        return dry      # a malformed body first; for point writes also a missing collection and a wrong dimension
+                        # ("Bad request: ..." checks come after the key, as on 1.20.3)
+    return refused
 
 
 def _handler(sim, keys=None):
@@ -91,7 +130,9 @@ def _handler(sim, keys=None):
             method = self.command.upper()
             refused = _refusal(keys, method, self.path, self.headers)
             if refused is not None:
-                self._body()
+                body = self._body()
+                if refused[0] == 403:
+                    refused = _forbidden_or_error(sim, method, self.path, body, refused)
                 status, out = refused
                 self._send(method, status, out)
                 return

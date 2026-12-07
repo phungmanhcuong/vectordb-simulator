@@ -72,6 +72,8 @@ def check_chroma(method: str, path: str, body, owned: dict):
 def check_qdrant(method: str, path: str, body, owned: dict):
     plain = path.split("?")[0].rstrip("/") or "/"
     mine = tuple(owned.values())
+    if (method, plain) == ("GET", "/cluster"):
+        return
     if (method, plain) in QDRANT_GLOBAL:
         if plain == "/collections/aliases":
             raw = json.dumps(body)
@@ -83,6 +85,8 @@ def check_qdrant(method: str, path: str, body, owned: dict):
     parts = plain.strip("/").split("/")
     if len(parts) < 2 or parts[0] != "collections" or not (parts[1].startswith(mine) or parts[1] in HARMLESS):
         raise NotAllowed(f"path {path!r} does not name a collection of this scenario")
+    if len(parts) > 2 and parts[2] == "cluster" and method == "GET":
+        return                                     # GET /collections/{c}/cluster: read-only (vectordb 0.2.0)
     if len(parts) > 2 and parts[2] in ("snapshots", "shards", "cluster"):
         raise NotAllowed(f"{parts[2]} is outside the scenario format")
 
@@ -99,11 +103,15 @@ def run(scenario: dict, send, run_id: str = "") -> dict:
             check_qdrant(method, path, body, owned)
         else:
             check_chroma(method, path, body, owned)
+        if hasattr(send, "key"):                    # keyed servers: this step's api-key ("admin", "read", "wrong")
+            send.key = st.get("key")
         try:
             status, answer = send(method, path, body)
         except Exception as e:  # noqa: BLE001  (a simulator that raises is a result: it counts as a difference)
             status, answer = None, {"crash": type(e).__name__, "message": str(e)[:200]}
         rec = {"method": method, "path": st["path"], "body": st.get("body"), "status": status, "response": answer}
+        if st.get("key"):
+            rec["key"] = st["key"]
         if status == 200 and method == "POST" and re.search(r"/points/(search|query)(/batch)?$", path.split("?")[0]):
             rec["ties"] = _ties(send, path, body)
         if status == 200 and method == "POST" and scenario.get("service") == "chroma" and path.endswith("/query") \
@@ -194,7 +202,7 @@ def cleanup_qdrant(send, names: dict):
         send("DELETE", "/collections/" + n, None)
 
 
-VOLATILE = {"time", "created_at", "nanosecond heartbeat"}
+VOLATILE = {"time", "created_at", "nanosecond heartbeat", "peer_id"}   # peer_id: random per server
 SCORE_KEYS = {"score", "scores", "distances"}
 UUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 

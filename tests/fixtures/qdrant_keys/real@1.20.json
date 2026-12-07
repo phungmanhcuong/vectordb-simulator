@@ -1,0 +1,7009 @@
+[
+ {
+  "name": "auth_precedence_401_over_404_on_reads",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "k": "v"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/exists",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/exists",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/exists",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/999",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/999",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/999",
+    "body": null,
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Point with id 999 does not exists!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/exists",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "exists": false
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz",
+    "body": null,
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `nosuch-zz` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "auth_401_beats_invalid_json_schema_on_writes_and_search",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "BogusMetric"
+     }
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "BogusMetric"
+     }
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "BogusMetric"
+     }
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": -5,
+       "vector": "bad"
+      }
+     ]
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": -5,
+       "vector": "bad"
+      }
+     ]
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "limit": -1
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "limit": -1
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "limit": -1
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "invalid_action": {}
+      }
+     ]
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "invalid_action": {}
+      }
+     ]
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": 123
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   }
+  ]
+ },
+ {
+  "name": "read_key_schema_error_422_before_403_on_writes",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "BogusMetric"
+     }
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: data did not match any variant of untagged enum VectorsConfig at line 1 column 51"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": -1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: value -1 is not a valid point ID, valid values are either an unsigned integer or a UUID"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {},
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: data did not match any variant of untagged enum PointsSelector"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "unknown_op": {}
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: data did not match any variant of untagged enum AliasOperations at line 1 column 32"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_schema": "keyword"
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: missing field `field_name` at line 1 column 27"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: missing field `payload` at line 1 column 15"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/exists",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "exists": false
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_403_over_409_and_404_on_collection_ddl",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Dot"
+     }
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {
+     "optimizers_config": {
+      "indexing_threshold": 1000
+     }
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/nosuch-zz",
+    "body": {
+     "optimizers_config": {
+      "indexing_threshold": 1000
+     }
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/nosuch-zz",
+    "body": null,
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/exists",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "exists": true
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/exists",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "exists": false
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   }
+  ]
+ },
+ {
+  "name": "read_key_403_over_404_and_dim_mismatch_on_point_writes",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Vector dimension error: expected dim: 4, got 2"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/nosuch-zz/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `nosuch-zz` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/nosuch-zz/points/delete?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `nosuch-zz` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/nosuch-zz/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "a": 1
+     },
+     "points": [
+      1
+     ]
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `nosuch-zz` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/nosuch-zz/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "a": 1
+     },
+     "points": [
+      1
+     ]
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `nosuch-zz` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/nosuch-zz/points/payload/clear?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `nosuch-zz` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/nosuch-zz/points/vectors?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "": [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       }
+      }
+     ]
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `nosuch-zz` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "count": 0
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "empty_vs_missing_vs_wrong_key_across_endpoints",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   }
+  ]
+ },
+ {
+  "name": "read_key_search_batch_groups_recommend_and_post_retrieve",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.43589,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.6,
+        0.5,
+        0.6245,
+        0.0
+       ],
+       "payload": {
+        "grp": "b"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.1,
+        0.2,
+        0.3,
+        0.92736
+       ],
+       "payload": {
+        "grp": "b"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "limit": 3,
+     "with_payload": true
+    },
+    "status": 200,
+    "response": {
+     "result": [
+      {
+       "id": 1,
+       "version": 1,
+       "score": 1.0,
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 2,
+       "version": 1,
+       "score": 0.9,
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 3,
+       "version": 1,
+       "score": 0.6,
+       "payload": {
+        "grp": "b"
+       }
+      }
+     ],
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read",
+    "ties": [
+     {
+      "1": [
+       1
+      ],
+      "0.9": [
+       2
+      ],
+      "0.6": [
+       3
+      ],
+      "0.1": [
+       4
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/batch",
+    "body": {
+     "searches": [
+      {
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "limit": 2
+      },
+      {
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "limit": 2
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": [
+      [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 1.0
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.9
+       }
+      ],
+      [
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.92736
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.0
+       }
+      ]
+     ],
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read",
+    "ties": [
+     {
+      "1": [
+       1
+      ],
+      "0.9": [
+       2
+      ],
+      "0.6": [
+       3
+      ],
+      "0.1": [
+       4
+      ]
+     },
+     {
+      "0.92736": [
+       4
+      ],
+      "0": [
+       1,
+       2,
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/groups",
+    "body": {
+     "vector": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "group_by": "grp",
+     "limit": 2,
+     "group_size": 1,
+     "with_payload": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "groups": [
+       {
+        "hits": [
+         {
+          "id": 1,
+          "version": 1,
+          "score": 1.0,
+          "payload": {
+           "grp": "a"
+          }
+         }
+        ],
+        "id": "a"
+       },
+       {
+        "hits": [
+         {
+          "id": 3,
+          "version": 1,
+          "score": 0.6,
+          "payload": {
+           "grp": "b"
+          }
+         }
+        ],
+        "id": "b"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/recommend",
+    "body": {
+     "positive": [
+      1
+     ],
+     "limit": 2,
+     "with_payload": true
+    },
+    "status": 200,
+    "response": {
+     "result": [
+      {
+       "id": 2,
+       "version": 1,
+       "score": 0.9,
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 3,
+       "version": 1,
+       "score": 0.6,
+       "payload": {
+        "grp": "b"
+       }
+      }
+     ],
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1,
+      4
+     ],
+     "with_payload": true,
+     "with_vector": false
+    },
+    "status": 200,
+    "response": {
+     "result": [
+      {
+       "id": 1,
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 4,
+       "payload": {
+        "grp": "b"
+       }
+      }
+     ],
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/2",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "id": 2,
+      "payload": {
+       "grp": "a"
+      },
+      "vector": [
+       0.9,
+       0.43589,
+       0.0,
+       0.0
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/groups",
+    "body": {
+     "vector": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "group_by": "grp",
+     "limit": 2,
+     "group_size": 1
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/recommend",
+    "body": {
+     "positive": [
+      1
+     ],
+     "limit": 2
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ]
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   }
+  ]
+ },
+ {
+  "name": "read_key_query_prefetch_batch_and_groups",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "dense": {
+       "size": 4,
+       "distance": "Cosine"
+      },
+      "alt": {
+       "size": 4,
+       "distance": "Dot"
+      }
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "dense": [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "alt": [
+         0.9,
+         0.1,
+         0.0,
+         0.0
+        ]
+       },
+       "payload": {
+        "grp": "x"
+       }
+      },
+      {
+       "id": 2,
+       "vector": {
+        "dense": [
+         0.8,
+         0.6,
+         0.0,
+         0.0
+        ],
+        "alt": [
+         0.5,
+         0.4,
+         0.0,
+         0.0
+        ]
+       },
+       "payload": {
+        "grp": "x"
+       }
+      },
+      {
+       "id": 3,
+       "vector": {
+        "dense": [
+         0.2,
+         0.7,
+         0.68557,
+         0.0
+        ],
+        "alt": [
+         0.1,
+         0.8,
+         0.1,
+         0.0
+        ]
+       },
+       "payload": {
+        "grp": "y"
+       }
+      },
+      {
+       "id": 4,
+       "vector": {
+        "dense": [
+         0.0,
+         0.1,
+         0.2,
+         0.97468
+        ],
+        "alt": [
+         0.0,
+         0.1,
+         0.2,
+         0.7
+        ]
+       },
+       "payload": {
+        "grp": "y"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "using": "dense",
+     "limit": 3,
+     "with_payload": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 1.0,
+        "payload": {
+         "grp": "x"
+        }
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.8,
+        "payload": {
+         "grp": "x"
+        }
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.2,
+        "payload": {
+         "grp": "y"
+        }
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read",
+    "ties": [
+     {
+      "1": [
+       1
+      ],
+      "0.8": [
+       2
+      ],
+      "0.2": [
+       3
+      ],
+      "0": [
+       4
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": [
+      {
+       "query": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "using": "dense",
+       "limit": 4
+      },
+      {
+       "query": [
+        0.1,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "using": "alt",
+       "limit": 4
+      }
+     ],
+     "query": {
+      "fusion": "rrf"
+     },
+     "limit": 3,
+     "with_payload": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.75,
+        "payload": {
+         "grp": "y"
+        }
+       },
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.75,
+        "payload": {
+         "grp": "x"
+        }
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.66667,
+        "payload": {
+         "grp": "x"
+        }
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read",
+    "ties": [
+     {
+      "0.75": [
+       1,
+       3
+      ],
+      "0.66667": [
+       2
+      ],
+      "0.4": [
+       4
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query/batch",
+    "body": {
+     "searches": [
+      {
+       "query": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "using": "dense",
+       "limit": 2
+      },
+      {
+       "query": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "using": "alt",
+       "limit": 2
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": [
+      {
+       "points": [
+        {
+         "id": 1,
+         "version": 1,
+         "score": 1.0
+        },
+        {
+         "id": 2,
+         "version": 1,
+         "score": 0.8
+        }
+       ]
+      },
+      {
+       "points": [
+        {
+         "id": 4,
+         "version": 1,
+         "score": 0.7
+        },
+        {
+         "id": 2,
+         "version": 1,
+         "score": 0.0
+        }
+       ]
+      }
+     ],
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read",
+    "ties": [
+     {
+      "1": [
+       1
+      ],
+      "0.8": [
+       2
+      ],
+      "0.2": [
+       3
+      ],
+      "0": [
+       4
+      ]
+     },
+     {
+      "0.7": [
+       4
+      ],
+      "0": [
+       1,
+       2,
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query/groups",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "using": "dense",
+     "group_by": "grp",
+     "limit": 2,
+     "group_size": 1,
+     "with_payload": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "groups": [
+       {
+        "hits": [
+         {
+          "id": 1,
+          "version": 1,
+          "score": 1.0,
+          "payload": {
+           "grp": "x"
+          }
+         }
+        ],
+        "id": "x"
+       },
+       {
+        "hits": [
+         {
+          "id": 3,
+          "version": 1,
+          "score": 0.2,
+          "payload": {
+           "grp": "y"
+          }
+         }
+        ],
+        "id": "y"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "using": "dense",
+     "limit": 2
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query/batch",
+    "body": {
+     "searches": [
+      {
+       "query": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "using": "dense",
+       "limit": 2
+      }
+     ]
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query/groups",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "using": "dense",
+     "group_by": "grp",
+     "limit": 2,
+     "group_size": 1
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   }
+  ]
+ },
+ {
+  "name": "read_key_scroll_pagination_order_by_and_count",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "rank",
+     "field_schema": "integer"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 2,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "rank": 30,
+        "tag": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "rank": 10,
+        "tag": "b"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "rank": 40,
+        "tag": "a"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {
+        "rank": 20,
+        "tag": "a"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "with_payload": true,
+     "with_vector": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "rank": 30,
+         "tag": "a"
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "rank": 10,
+         "tag": "b"
+        }
+       }
+      ],
+      "next_page_offset": 3
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "offset": 3,
+     "with_payload": true,
+     "with_vector": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3,
+        "payload": {
+         "rank": 40,
+         "tag": "a"
+        }
+       },
+       {
+        "id": 4,
+        "payload": {
+         "rank": 20,
+         "tag": "a"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 4,
+     "order_by": "rank",
+     "with_payload": true,
+     "with_vector": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "rank": 10,
+         "tag": "b"
+        },
+        "order_value": 10
+       },
+       {
+        "id": 4,
+        "payload": {
+         "rank": 20,
+         "tag": "a"
+        },
+        "order_value": 20
+       },
+       {
+        "id": 1,
+        "payload": {
+         "rank": 30,
+         "tag": "a"
+        },
+        "order_value": 30
+       },
+       {
+        "id": 3,
+        "payload": {
+         "rank": 40,
+         "tag": "a"
+        },
+        "order_value": 40
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "order_by": "unindexed_rank",
+     "with_payload": false,
+     "with_vector": false
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: No range index for `order_by` key: `unindexed_rank`. Please create one to use `order_by`. Check https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which payload schemas support Range conditions"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "count": 4
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "tag",
+        "match": {
+         "value": "a"
+        }
+       }
+      ]
+     },
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "count": 3
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   }
+  ]
+ },
+ {
+  "name": "read_key_facet_with_admin_index_lifecycle",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "alpha",
+        "region": "eu"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.4,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "alpha",
+        "region": "eu"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.8,
+        0.6,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "alpha",
+        "region": "us"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "beta",
+        "region": "eu"
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "beta",
+        "region": "us"
+       }
+      },
+      {
+       "id": 6,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {
+        "tag": "gamma",
+        "region": "us"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: No appropriate index for faceting: `tag`. Please create one to facet on this field. Check https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which payload schemas support Match conditions"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "tag",
+     "field_schema": "keyword"
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "tag",
+     "field_schema": "keyword"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "hits": [
+       {
+        "value": "alpha",
+        "count": 3
+       },
+       {
+        "value": "beta",
+        "count": 2
+       },
+       {
+        "value": "gamma",
+        "count": 1
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true,
+     "filter": {
+      "must": [
+       {
+        "key": "region",
+        "match": {
+         "value": "eu"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "hits": [
+       {
+        "value": "alpha",
+        "count": 2
+       },
+       {
+        "value": "beta",
+        "count": 1
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/tag?wait=true",
+    "body": null,
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/tag?wait=true",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 5,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: No appropriate index for faceting: `tag`. Please create one to facet on this field. Check https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which payload schemas support Match conditions"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_distance_matrix_pairs_and_offsets",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.43589,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.6,
+        0.5,
+        0.6245,
+        0.0
+       ],
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.1,
+        0.2,
+        0.3,
+        0.92736
+       ],
+       "payload": {
+        "grp": "b"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "pairs": [
+       {
+        "a": 1,
+        "b": 2,
+        "score": 0.9
+       },
+       {
+        "a": 1,
+        "b": 3,
+        "score": 0.6
+       },
+       {
+        "a": 2,
+        "b": 1,
+        "score": 0.9
+       },
+       {
+        "a": 2,
+        "b": 3,
+        "score": 0.75794
+       },
+       {
+        "a": 3,
+        "b": 2,
+        "score": 0.75794
+       },
+       {
+        "a": 3,
+        "b": 1,
+        "score": 0.6
+       },
+       {
+        "a": 4,
+        "b": 3,
+        "score": 0.34735
+       },
+       {
+        "a": 4,
+        "b": 2,
+        "score": 0.17718
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/offsets",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "offsets_row": [
+       0,
+       0,
+       1,
+       1,
+       2,
+       2,
+       3,
+       3
+      ],
+      "offsets_col": [
+       1,
+       2,
+       0,
+       2,
+       1,
+       0,
+       2,
+       1
+      ],
+      "scores": [
+       0.9,
+       0.6,
+       0.9,
+       0.75794,
+       0.75794,
+       0.6,
+       0.34735,
+       0.17718
+      ],
+      "ids": [
+       1,
+       2,
+       3,
+       4
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "filter": {
+      "must": [
+       {
+        "key": "grp",
+        "match": {
+         "value": "a"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "pairs": [
+       {
+        "a": 1,
+        "b": 2,
+        "score": 0.9
+       },
+       {
+        "a": 1,
+        "b": 3,
+        "score": 0.6
+       },
+       {
+        "a": 2,
+        "b": 1,
+        "score": 0.9
+       },
+       {
+        "a": 2,
+        "b": 3,
+        "score": 0.75794
+       },
+       {
+        "a": 3,
+        "b": 2,
+        "score": 0.75794
+       },
+       {
+        "a": 3,
+        "b": 1,
+        "score": 0.6
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/offsets",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "filter": {
+      "must": [
+       {
+        "key": "grp",
+        "match": {
+         "value": "a"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "offsets_row": [
+       0,
+       0,
+       1,
+       1,
+       2,
+       2
+      ],
+      "offsets_col": [
+       1,
+       2,
+       0,
+       2,
+       1,
+       0
+      ],
+      "scores": [
+       0.9,
+       0.6,
+       0.9,
+       0.75794,
+       0.75794,
+       0.6
+      ],
+      "ids": [
+       1,
+       2,
+       3
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 0
+    },
+    "status": 422,
+    "response": {
+     "status": {
+      "error": "Validation error in JSON body: [search_request.limit: value 0 invalid, must be 1 or larger]"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/offsets",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   }
+  ]
+ },
+ {
+  "name": "read_key_distance_matrix_named_vector_via_alias",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "v1": {
+       "size": 4,
+       "distance": "Cosine"
+      }
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "v1": [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": {
+        "v1": [
+         0.9,
+         0.43589,
+         0.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": {
+        "v1": [
+         0.6,
+         0.5,
+         0.6245,
+         0.0
+        ]
+       }
+      },
+      {
+       "id": 4,
+       "vector": {
+        "v1": [
+         0.1,
+         0.2,
+         0.3,
+         0.92736
+        ]
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-alias"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-alias/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "using": "v1"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "pairs": [
+       {
+        "a": 1,
+        "b": 2,
+        "score": 0.9
+       },
+       {
+        "a": 1,
+        "b": 3,
+        "score": 0.6
+       },
+       {
+        "a": 2,
+        "b": 1,
+        "score": 0.9
+       },
+       {
+        "a": 2,
+        "b": 3,
+        "score": 0.75794
+       },
+       {
+        "a": 3,
+        "b": 2,
+        "score": 0.75794
+       },
+       {
+        "a": 3,
+        "b": 1,
+        "score": 0.6
+       },
+       {
+        "a": 4,
+        "b": 3,
+        "score": 0.34735
+       },
+       {
+        "a": 4,
+        "b": 2,
+        "score": 0.17718
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-alias/points/search/matrix/offsets",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "using": "v1"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "offsets_row": [
+       0,
+       0,
+       1,
+       1,
+       2,
+       2,
+       3,
+       3
+      ],
+      "offsets_col": [
+       1,
+       2,
+       0,
+       2,
+       1,
+       0,
+       2,
+       1
+      ],
+      "scores": [
+       0.9,
+       0.6,
+       0.9,
+       0.75794,
+       0.75794,
+       0.6,
+       0.34735,
+       0.17718
+      ],
+      "ids": [
+       1,
+       2,
+       3,
+       4
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-alias/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "using": "nope"
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Vector with name `nope` is not configured in this collection, available names: v1"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-alias/points/search/matrix/offsets",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "using": "v1"
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/nosuch-zz/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `nosuch-zz` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_denied_on_point_vector_and_empty_batch_writes",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "v": {
+       "size": 4,
+       "distance": "Cosine"
+      }
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "v": [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "payload": {
+        "k": 1
+       }
+      },
+      {
+       "id": 2,
+       "vector": {
+        "v": [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ]
+       },
+       "payload": {
+        "k": 2
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 3,
+       "vector": {
+        "v": [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ]
+       }
+      }
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/vectors?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "v": [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       }
+      }
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/vectors/delete?wait=true",
+    "body": {
+     "points": [
+      1
+     ],
+     "vector": [
+      "v"
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "delete": {
+        "points": [
+         1
+        ]
+       }
+      }
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": []
+    },
+    "status": 200,
+    "response": {
+     "result": [],
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "k": 1
+        },
+        "vector": {
+         "v": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+         ]
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "k": 2
+        },
+        "vector": {
+         "v": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_denied_on_all_four_payload_mutation_endpoints",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "a": 1,
+        "b": 2
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "c": 3
+     },
+     "points": [
+      1
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "z": 9
+     },
+     "points": [
+      1
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/delete?wait=true",
+    "body": {
+     "keys": [
+      "a"
+     ],
+     "points": [
+      1
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/clear?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "c": 3
+     },
+     "points": [
+      1
+     ]
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "z": 9
+     },
+     "points": [
+      1
+     ]
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/clear?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/1",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "id": 1,
+      "payload": {
+       "a": 1,
+       "b": 2
+      },
+      "vector": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_denied_on_idempotent_and_missing_index_ddl",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "city",
+     "field_schema": "keyword"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 2,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "city",
+     "field_schema": "keyword"
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "age",
+     "field_schema": "integer"
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/city?wait=true",
+    "body": null,
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/nope?wait=true",
+    "body": null,
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/nosuch-zz/index?wait=true",
+    "body": {
+     "field_name": "city",
+     "field_schema": "keyword"
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/nosuch-zz/index/city?wait=true",
+    "body": null,
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/city?wait=true",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/city?wait=true",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "green",
+      "optimizer_status": "ok",
+      "indexed_vectors_count": 0,
+      "points_count": 0,
+      "segments_count": 4,
+      "config": {
+       "params": {
+        "vectors": {
+         "size": 4,
+         "distance": "Cosine"
+        },
+        "shard_number": 1,
+        "replication_factor": 1,
+        "write_consistency_factor": 1,
+        "on_disk_payload": true
+       },
+       "hnsw_config": {
+        "m": 16,
+        "ef_construct": 100,
+        "full_scan_threshold": 10000,
+        "max_indexing_threads": 0,
+        "on_disk": false
+       },
+       "optimizer_config": {
+        "deleted_threshold": 0.2,
+        "vacuum_min_vector_number": 1000,
+        "default_segment_number": 0,
+        "max_segment_size": null,
+        "memmap_threshold": null,
+        "indexing_threshold": 10000,
+        "flush_interval_sec": 5,
+        "max_optimization_threads": null,
+        "prevent_unoptimized": null
+       },
+       "wal_config": {
+        "wal_capacity_mb": 32,
+        "wal_segments_ahead": 0,
+        "wal_retain_closed": 1
+       },
+       "quantization_config": null
+      },
+      "payload_schema": {
+       "city": {
+        "data_type": "keyword",
+        "points": 0
+       }
+      },
+      "update_queue": {
+       "length": 0
+      },
+      "created_at": "<created_at>"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_denied_on_alias_changes_including_empty_actions",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-alias"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": []
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c2}",
+        "alias_name": "${c1}-bad"
+       }
+      }
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "rename_alias": {
+        "old_alias_name": "${c1}-alias",
+        "new_alias_name": "${c1}-renamed"
+       }
+      }
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "delete_alias": {
+        "alias_name": "${c1}-alias"
+       }
+      }
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "delete_alias": {
+        "alias_name": "${c1}-none"
+       }
+      }
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": []
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": []
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": []
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": [
+       {
+        "alias_name": "${c1}-alias",
+        "collection_name": "${c1}"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": [
+       {
+        "alias_name": "${c1}-alias",
+        "collection_name": "${c1}"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "alias_repoint_and_auth_enforcement_through_alias",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 10,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Tokyo"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-live"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-live/exists",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "exists": true
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-live/points/scroll",
+    "body": {
+     "limit": 5,
+     "with_payload": true,
+     "with_vector": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}-live/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "delete_alias": {
+        "alias_name": "${c1}-live"
+       }
+      },
+      {
+       "create_alias": {
+        "collection_name": "${c2}",
+        "alias_name": "${c1}-live"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-live/points/scroll",
+    "body": {
+     "limit": 5,
+     "with_payload": true,
+     "with_vector": false
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 10,
+        "payload": {
+         "city": "Tokyo"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-live/points/count",
+    "body": {
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "count": 1
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": [
+       {
+        "alias_name": "${c1}-live",
+        "collection_name": "${c2}"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "deleted_collection_drops_alias_and_auth_precedence",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-alias"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias/exists",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "exists": false
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias",
+    "body": null,
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `${c1}-alias` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}-alias/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `${c1}-alias` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   }
+  ]
+ },
+ {
+  "name": "admin_writes_through_alias_and_read_key_queries_alias",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-a"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}-a/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "cat": "books"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.8,
+        0.6,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "cat": "books"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "cat": "music"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}-a/index?wait=true",
+    "body": {
+     "field_name": "cat",
+     "field_schema": "keyword"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-a/facet",
+    "body": {
+     "key": "cat",
+     "limit": 5,
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "hits": [
+       {
+        "value": "books",
+        "count": 2
+       },
+       {
+        "value": "music",
+        "count": 1
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-a/points/query",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "limit": 2,
+     "with_payload": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 1.0,
+        "payload": {
+         "cat": "books"
+        }
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.8,
+        "payload": {
+         "cat": "books"
+        }
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read",
+    "ties": [
+     {
+      "1": [
+       1
+      ],
+      "0.8": [
+       2
+      ],
+      "0": [
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-a/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-a/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 3,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}-a/index/cat?wait=true",
+    "body": null,
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "cat",
+     "limit": 5,
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "hits": [
+       {
+        "value": "books",
+        "count": 2
+       },
+       {
+        "value": "music",
+        "count": 1
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "cluster_status_single_node_all_keys",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "disabled"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "disabled"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   }
+  ]
+ },
+ {
+  "name": "collection_cluster_info_point_count_lifecycle",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 0,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 0,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ]
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 4,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 2,
+       "vector": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+       ]
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 2,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 4,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      1,
+      4
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 2,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 2,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "collection_cluster_info_multi_shard_and_single_shard",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     },
+     "shard_number": 3
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     },
+     "shard_number": 1
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 3,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 0,
+        "state": "Active"
+       },
+       {
+        "shard_id": 1,
+        "points_count": 0,
+        "state": "Active"
+       },
+       {
+        "shard_id": 2,
+        "points_count": 0,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 3,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 0,
+        "state": "Active"
+       },
+       {
+        "shard_id": 1,
+        "points_count": 0,
+        "state": "Active"
+       },
+       {
+        "shard_id": 2,
+        "points_count": 0,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 3,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   }
+  ]
+ },
+ {
+  "name": "collection_cluster_info_auth_nonexistent_and_alias",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-alias"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/cluster",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/cluster",
+    "body": null,
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `nosuch-zz` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/cluster",
+    "body": null,
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `nosuch-zz` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 2,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 2,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   }
+  ]
+ },
+ {
+  "name": "collection_cluster_info_after_delete_and_recreate",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 3,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `${c1}` doesn't exist!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "disabled"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Dot"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "peer_id": "<peer_id>",
+      "shard_count": 1,
+      "local_shards": [
+       {
+        "shard_id": 0,
+        "points_count": 0,
+        "state": "Active"
+       }
+      ],
+      "remote_shards": [],
+      "shard_transfers": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "global_collections_aliases_and_exists_auth_lifecycle",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-a"
+       }
+      },
+      {
+       "create_alias": {
+        "collection_name": "${c2}",
+        "alias_name": "${c1}-b"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "collections": [
+       {
+        "name": "${c1}"
+       },
+       {
+        "name": "${c2}"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": [
+       {
+        "alias_name": "${c1}-a",
+        "collection_name": "${c1}"
+       },
+       {
+        "alias_name": "${c1}-b",
+        "collection_name": "${c2}"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": [
+       {
+        "alias_name": "${c1}-a",
+        "collection_name": "${c1}"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": [
+       {
+        "alias_name": "${c1}-b",
+        "collection_name": "${c2}"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/aliases",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/exists",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "exists": false
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c2}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "collections": [
+       {
+        "name": "${c1}"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": [
+       {
+        "alias_name": "${c1}-a",
+        "collection_name": "${c1}"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/exists",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "exists": false
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "interleaved_admin_ingest_and_read_service_with_uuids",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "env",
+     "field_schema": "keyword"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 2,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": "00000000-0000-4000-8000-000000000001",
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "env": "prod"
+       }
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000002",
+       "vector": [
+        0.7,
+        0.71414,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "env": "prod"
+       }
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000003",
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "env": "dev"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "count": 3
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": "00000000-0000-4000-8000-000000000004",
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      }
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "env": "staging"
+     },
+     "points": [
+      "00000000-0000-4000-8000-000000000001"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 4,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      "00000000-0000-4000-8000-000000000003"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 5,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "limit": 3,
+     "with_payload": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "version": 4,
+        "score": 1.0,
+        "payload": {
+         "env": "staging"
+        }
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "version": 3,
+        "score": 0.7,
+        "payload": {
+         "env": "prod"
+        }
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read",
+    "ties": [
+     {
+      "1": [
+       "00000000-0000-4000-8000-000000000001"
+      ],
+      "0.7": [
+       "00000000-0000-4000-8000-000000000002"
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "env",
+     "limit": 5,
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "hits": [
+       {
+        "value": "prod",
+        "count": 1
+       },
+       {
+        "value": "staging",
+        "count": 1
+       },
+       {
+        "value": "dev",
+        "count": 0
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/00000000-0000-4000-8000-000000000001",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "payload": {
+       "env": "staging"
+      },
+      "vector": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/00000000-0000-4000-8000-000000000003",
+    "body": null,
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Point with id 00000000-0000-4000-8000-000000000003 does not exists!"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/00000000-0000-4000-8000-000000000003",
+    "body": null,
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/00000000-0000-4000-8000-000000000001",
+    "body": null,
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   }
+  ]
+ },
+ {
+  "name": "read_key_patch_collection_empty_valid_and_invalid_body",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {
+     "optimizers_config": {
+      "indexing_threshold": 5000
+     }
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {},
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {
+     "optimizers_config": {
+      "indexing_threshold": "not_an_int"
+     }
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: invalid type: string \"not_an_int\", expected usize at line 1 column 57"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {},
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {},
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {
+     "optimizers_config": {
+      "indexing_threshold": 5000
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "green",
+      "optimizer_status": "ok",
+      "indexed_vectors_count": 0,
+      "points_count": 0,
+      "segments_count": 4,
+      "config": {
+       "params": {
+        "vectors": {
+         "size": 4,
+         "distance": "Cosine"
+        },
+        "shard_number": 1,
+        "replication_factor": 1,
+        "write_consistency_factor": 1,
+        "on_disk_payload": true
+       },
+       "hnsw_config": {
+        "m": 16,
+        "ef_construct": 100,
+        "full_scan_threshold": 10000,
+        "max_indexing_threads": 0,
+        "on_disk": false
+       },
+       "optimizer_config": {
+        "deleted_threshold": 0.2,
+        "vacuum_min_vector_number": 1000,
+        "default_segment_number": 0,
+        "max_segment_size": null,
+        "memmap_threshold": null,
+        "indexing_threshold": 5000,
+        "flush_interval_sec": 5,
+        "max_optimization_threads": null,
+        "prevent_unoptimized": null
+       },
+       "wal_config": {
+        "wal_capacity_mb": 32,
+        "wal_segments_ahead": 0,
+        "wal_retain_closed": 1
+       },
+       "quantization_config": null
+      },
+      "payload_schema": {},
+      "update_queue": {
+       "length": 0
+      },
+      "created_at": "<created_at>"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_noop_delete_and_payload_clear_selectors",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "keep"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "keep"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": []
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      999
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "tag",
+        "match": {
+         "value": "none"
+        }
+       }
+      ]
+     }
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/clear?wait=true",
+    "body": {
+     "points": []
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/delete?wait=true",
+    "body": {
+     "keys": [],
+     "points": [
+      1
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {},
+     "points": []
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "count": 2
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/1",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "id": 1,
+      "payload": {
+       "tag": "keep"
+      },
+      "vector": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "batch_three_layer_precedence_401_422_403_400",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": "not_a_list"
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": "not_a_list"
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "bogus_op": {}
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: data did not match any variant of untagged enum UpdateOperation at line 1 column 33"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "upsert": {
+        "points": [
+         {
+          "id": 3,
+          "vector": [
+           1.0,
+           0.0
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Vector dimension error: expected dim: 4, got 2"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "upsert": {
+        "points": [
+         {
+          "id": 3,
+          "vector": [
+           0.0,
+           0.0,
+           1.0,
+           0.0
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "delete": {
+        "points": [
+         1
+        ]
+       }
+      }
+     ]
+    },
+    "status": 403,
+    "response": {
+     "status": {
+      "error": "Forbidden: Global manage access is required"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "upsert": {
+        "points": [
+         {
+          "id": 3,
+          "vector": [
+           0.0,
+           0.0,
+           1.0,
+           0.0
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "delete": {
+        "points": [
+         1
+        ]
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": [
+      {
+       "operation_id": 2,
+       "status": "completed"
+      },
+      {
+       "operation_id": 3,
+       "status": "completed"
+      }
+     ],
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1,
+      2,
+      3
+     ],
+     "with_payload": false,
+     "with_vector": false
+    },
+    "status": 200,
+    "response": {
+     "result": [
+      {
+       "id": 2
+      },
+      {
+       "id": 3
+      }
+     ],
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_cross_collection_lookup_from_query_and_recommend",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "name": "first"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.6,
+        0.8,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "name": "second"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "name": "third"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 10,
+       "vector": [
+        0.95,
+        0.31225,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": 10,
+     "lookup_from": {
+      "collection": "${c2}"
+     },
+     "limit": 2,
+     "with_payload": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.95,
+        "payload": {
+         "name": "first"
+        }
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.8198,
+        "payload": {
+         "name": "second"
+        }
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read",
+    "ties": [
+     {
+      "0.95": [
+       1
+      ],
+      "0.8198": [
+       2
+      ],
+      "0": [
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/recommend",
+    "body": {
+     "positive": [
+      10
+     ],
+     "lookup_from": {
+      "collection": "${c2}"
+     },
+     "limit": 2,
+     "with_payload": true
+    },
+    "status": 200,
+    "response": {
+     "result": [
+      {
+       "id": 1,
+       "version": 1,
+       "score": 0.95,
+       "payload": {
+        "name": "first"
+       }
+      },
+      {
+       "id": 2,
+       "version": 1,
+       "score": 0.8198,
+       "payload": {
+        "name": "second"
+       }
+      }
+     ],
+     "status": "ok",
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": 10,
+     "lookup_from": {
+      "collection": "nosuch-zz"
+     },
+     "limit": 2
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection nosuch-zz not found"
+     },
+     "time": "<time>"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": 10,
+     "lookup_from": {
+      "collection": "${c2}"
+     },
+     "limit": 2
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": 10,
+     "lookup_from": {
+      "collection": "${c2}"
+     },
+     "limit": 2
+    },
+    "status": 401,
+    "response": "Invalid API key or JWT",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/recommend",
+    "body": {
+     "positive": [
+      10
+     ],
+     "lookup_from": {
+      "collection": "${c2}"
+     },
+     "limit": 2
+    },
+    "status": 401,
+    "response": "Must provide an API key or an Authorization bearer token"
+   }
+  ]
+ }
+]

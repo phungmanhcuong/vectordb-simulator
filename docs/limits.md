@@ -131,3 +131,9 @@ Each remaining difference in the recorded files was checked against the real ser
 
 Cosine distances of Chroma now follow two paths, both fitted on every recording: through the index (unit vectors, then
 1 - dot) and, for a filtered query, by brute force (1 - dot / (|a| |b|)).
+
+## API keys: found by the 0.2.0 held-out file and left as they are
+
+With the read-only key, a malformed alias-change or batch body is refused here with 403 before its 400 (the
+simulator does not report those bodies' format errors); the `segments_count` of a collection; ties at score 0.0 in a
+batch query may come back in another order.

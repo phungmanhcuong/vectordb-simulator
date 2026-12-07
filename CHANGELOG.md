@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.1] - 2026-12-07
+
+### Fixed
+- From the held-out file Gemini wrote for 0.2.0's API keys, recorded on Qdrant 1.20.3 started with an admin and a
+  read-only key, and scored once on the frozen 0.2.0 (10 of 30 scenarios agreed; now 26): with the read-only key a
+  write answers a malformed body (400) first, and for point writes also a missing collection (404) and a wrong
+  vector dimension; "Bad request" checks and everything else come after the key (403); an empty batch of
+  operations is allowed; refusals carry `time` like every answer; `POST .../points/payload` without `payload` is a
+  format error before any point is looked up; `GET /collections/{alias}/cluster` follows the alias.
+  `tests/test_qdrant_keys_holdout.py` replays the file through the keyed HTTP server.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added

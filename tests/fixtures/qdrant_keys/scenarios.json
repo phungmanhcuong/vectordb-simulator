@@ -1,0 +1,4040 @@
+[
+ {
+  "name": "auth_precedence_401_over_404_on_reads",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Missing, wrong, and empty keys return 401 before collection/point existence checks on existing, missing, and /exists paths, while read key gets 200/404 normally; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "k": "v"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz",
+    "key": ""
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/exists"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/exists",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/exists",
+    "key": ""
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/999"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/999",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/999",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/exists",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz",
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "auth_401_beats_invalid_json_schema_on_writes_and_search",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection",
+   "c2": "collection"
+  },
+  "expect": "Auth middleware runs before Actix JSON deserialization, so missing, wrong, and empty keys return 401 even on malformed schema bodies instead of 400/422; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "BogusMetric"
+     }
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "BogusMetric"
+     }
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "BogusMetric"
+     }
+    },
+    "key": ""
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": -5,
+       "vector": "bad"
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": -5,
+       "vector": "bad"
+      }
+     ]
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "limit": -1
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "limit": -1
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "limit": -1
+    },
+    "key": ""
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "invalid_action": {}
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "invalid_action": {}
+      }
+     ]
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": 123
+    },
+    "key": ""
+   }
+  ]
+ },
+ {
+  "name": "read_key_schema_error_422_before_403_on_writes",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection",
+   "c2": "collection"
+  },
+  "expect": "Unlike 401 middleware, read-key 403 RBAC runs inside handlers after JSON extraction, so schema-invalid write bodies return 400/422 before 403; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "BogusMetric"
+     }
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": -1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {},
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "unknown_op": {}
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_schema": "keyword"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/exists",
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_403_over_409_and_404_on_collection_ddl",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection",
+   "c2": "collection"
+  },
+  "expect": "Read key gets 403 Forbidden (Global manage access is required) on create-existing, create-new, patch, and delete of existing or missing collections instead of 409, 404, or 200 false; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Dot"
+     }
+    },
+    "key": "read"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {
+     "optimizers_config": {
+      "indexing_threshold": 1000
+     }
+    },
+    "key": "read"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/nosuch-zz",
+    "body": {
+     "optimizers_config": {
+      "indexing_threshold": 1000
+     }
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}",
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/nosuch-zz",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/exists",
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/exists",
+    "key": "admin"
+   }
+  ]
+ },
+ {
+  "name": "read_key_403_over_404_and_dim_mismatch_on_point_writes",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Valid-schema point mutations with read key fail with 403 before collection-exists (404) or vector-dimension (400) checks, catching emulators that validate collection state first; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/nosuch-zz/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/nosuch-zz/points/delete?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/nosuch-zz/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "a": 1
+     },
+     "points": [
+      1
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/nosuch-zz/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "a": 1
+     },
+     "points": [
+      1
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/nosuch-zz/points/payload/clear?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/nosuch-zz/points/vectors?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "": [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       }
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "empty_vs_missing_vs_wrong_key_across_endpoints",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Missing header returns 401 Must provide an API key while wrong and empty api-key headers test whether empty is treated as invalid vs missing across global, cluster, read, and write routes; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections"
+   },
+   {
+    "method": "GET",
+    "path": "/collections",
+    "key": ""
+   },
+   {
+    "method": "GET",
+    "path": "/collections",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "key": ""
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "key": ""
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "key": ""
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": ""
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": "wrong"
+   }
+  ]
+ },
+ {
+  "name": "read_key_search_batch_groups_recommend_and_post_retrieve",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Read key is allowed on all POST search/recommend/retrieve variants including search/batch, search/groups, recommend, and POST /points, while wrong/empty keys get 401; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.43589,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.6,
+        0.5,
+        0.6245,
+        0.0
+       ],
+       "payload": {
+        "grp": "b"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.1,
+        0.2,
+        0.3,
+        0.92736
+       ],
+       "payload": {
+        "grp": "b"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search",
+    "body": {
+     "vector": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "limit": 3,
+     "with_payload": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/batch",
+    "body": {
+     "searches": [
+      {
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "limit": 2
+      },
+      {
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "limit": 2
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/groups",
+    "body": {
+     "vector": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "group_by": "grp",
+     "limit": 2,
+     "group_size": 1,
+     "with_payload": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/recommend",
+    "body": {
+     "positive": [
+      1
+     ],
+     "limit": 2,
+     "with_payload": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1,
+      4
+     ],
+     "with_payload": true,
+     "with_vector": false
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/2",
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/groups",
+    "body": {
+     "vector": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "group_by": "grp",
+     "limit": 2,
+     "group_size": 1
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/recommend",
+    "body": {
+     "positive": [
+      1
+     ],
+     "limit": 2
+    },
+    "key": ""
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "read_key_query_prefetch_batch_and_groups",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Universal Query endpoints (/points/query, /query/batch, /query/groups) including prefetch+RRF fusion must succeed under read key and reject missing/wrong/empty keys with 401; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "dense": {
+       "size": 4,
+       "distance": "Cosine"
+      },
+      "alt": {
+       "size": 4,
+       "distance": "Dot"
+      }
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "dense": [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "alt": [
+         0.9,
+         0.1,
+         0.0,
+         0.0
+        ]
+       },
+       "payload": {
+        "grp": "x"
+       }
+      },
+      {
+       "id": 2,
+       "vector": {
+        "dense": [
+         0.8,
+         0.6,
+         0.0,
+         0.0
+        ],
+        "alt": [
+         0.5,
+         0.4,
+         0.0,
+         0.0
+        ]
+       },
+       "payload": {
+        "grp": "x"
+       }
+      },
+      {
+       "id": 3,
+       "vector": {
+        "dense": [
+         0.2,
+         0.7,
+         0.68557,
+         0.0
+        ],
+        "alt": [
+         0.1,
+         0.8,
+         0.1,
+         0.0
+        ]
+       },
+       "payload": {
+        "grp": "y"
+       }
+      },
+      {
+       "id": 4,
+       "vector": {
+        "dense": [
+         0.0,
+         0.1,
+         0.2,
+         0.97468
+        ],
+        "alt": [
+         0.0,
+         0.1,
+         0.2,
+         0.7
+        ]
+       },
+       "payload": {
+        "grp": "y"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "using": "dense",
+     "limit": 3,
+     "with_payload": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": [
+      {
+       "query": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "using": "dense",
+       "limit": 4
+      },
+      {
+       "query": [
+        0.1,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "using": "alt",
+       "limit": 4
+      }
+     ],
+     "query": {
+      "fusion": "rrf"
+     },
+     "limit": 3,
+     "with_payload": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query/batch",
+    "body": {
+     "searches": [
+      {
+       "query": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "using": "dense",
+       "limit": 2
+      },
+      {
+       "query": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "using": "alt",
+       "limit": 2
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query/groups",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "using": "dense",
+     "group_by": "grp",
+     "limit": 2,
+     "group_size": 1,
+     "with_payload": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "using": "dense",
+     "limit": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query/batch",
+    "body": {
+     "searches": [
+      {
+       "query": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "using": "dense",
+       "limit": 2
+      }
+     ]
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query/groups",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "using": "dense",
+     "group_by": "grp",
+     "limit": 2,
+     "group_size": 1
+    },
+    "key": ""
+   }
+  ]
+ },
+ {
+  "name": "read_key_scroll_pagination_order_by_and_count",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Read key works on paginated scroll, order_by scroll, and exact count, and receives 400 (not 403) when order_by targets an unindexed field; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "rank",
+     "field_schema": "integer"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "rank": 30,
+        "tag": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "rank": 10,
+        "tag": "b"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "rank": 40,
+        "tag": "a"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {
+        "rank": 20,
+        "tag": "a"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "with_payload": true,
+     "with_vector": false
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "offset": 3,
+     "with_payload": true,
+     "with_vector": false
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 4,
+     "order_by": "rank",
+     "with_payload": true,
+     "with_vector": false
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "order_by": "unindexed_rank",
+     "with_payload": false,
+     "with_vector": false
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "tag",
+        "match": {
+         "value": "a"
+        }
+       }
+      ]
+     },
+     "exact": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "read_key_facet_with_admin_index_lifecycle",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "POST /facet is allowed for read key (400 when unindexed, 200 after admin indexes, 400 after admin deletes index) while read key gets 403 trying to create or delete the index itself; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "alpha",
+        "region": "eu"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.4,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "alpha",
+        "region": "eu"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.8,
+        0.6,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "alpha",
+        "region": "us"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "beta",
+        "region": "eu"
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "beta",
+        "region": "us"
+       }
+      },
+      {
+       "id": 6,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "payload": {
+        "tag": "gamma",
+        "region": "us"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "tag",
+     "field_schema": "keyword"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "tag",
+     "field_schema": "keyword"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true,
+     "filter": {
+      "must": [
+       {
+        "key": "region",
+        "match": {
+         "value": "eu"
+        }
+       }
+      ]
+     }
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/tag?wait=true",
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/tag?wait=true",
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tag",
+     "limit": 10,
+     "exact": true
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_distance_matrix_pairs_and_offsets",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Distance matrix POST endpoints (/matrix/pairs and /matrix/offsets) must be allowed for read key, return 400/422 on invalid limit under read key, and 401 on missing/wrong/empty keys; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.9,
+        0.43589,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.6,
+        0.5,
+        0.6245,
+        0.0
+       ],
+       "payload": {
+        "grp": "a"
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.1,
+        0.2,
+        0.3,
+        0.92736
+       ],
+       "payload": {
+        "grp": "b"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/offsets",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "filter": {
+      "must": [
+       {
+        "key": "grp",
+        "match": {
+         "value": "a"
+        }
+       }
+      ]
+     }
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/offsets",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "filter": {
+      "must": [
+       {
+        "key": "grp",
+        "match": {
+         "value": "a"
+        }
+       }
+      ]
+     }
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 0
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/search/matrix/offsets",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    },
+    "key": ""
+   }
+  ]
+ },
+ {
+  "name": "read_key_distance_matrix_named_vector_via_alias",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Distance matrix with read key resolves aliases and named vectors ('using'), returning 400 on unknown vector name and 401 on wrong key even via alias; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "v1": {
+       "size": 4,
+       "distance": "Cosine"
+      }
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "v1": [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": {
+        "v1": [
+         0.9,
+         0.43589,
+         0.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": {
+        "v1": [
+         0.6,
+         0.5,
+         0.6245,
+         0.0
+        ]
+       }
+      },
+      {
+       "id": 4,
+       "vector": {
+        "v1": [
+         0.1,
+         0.2,
+         0.3,
+         0.92736
+        ]
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-alias"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-alias/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "using": "v1"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-alias/points/search/matrix/offsets",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "using": "v1"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-alias/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "using": "nope"
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-alias/points/search/matrix/offsets",
+    "body": {
+     "sample": 10,
+     "limit": 2,
+     "using": "v1"
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/nosuch-zz/points/search/matrix/pairs",
+    "body": {
+     "sample": 10,
+     "limit": 2
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_denied_on_point_vector_and_empty_batch_writes",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Read key receives 403 on upsert, delete, update-vectors, delete-vectors, and points/batch including empty operations: [] (no early-return 200), leaving data untouched; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "v": {
+       "size": 4,
+       "distance": "Cosine"
+      }
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "v": [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "payload": {
+        "k": 1
+       }
+      },
+      {
+       "id": 2,
+       "vector": {
+        "v": [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ]
+       },
+       "payload": {
+        "k": 2
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 3,
+       "vector": {
+        "v": [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ]
+       }
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/vectors?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "v": [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       }
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/vectors/delete?wait=true",
+    "body": {
+     "points": [
+      1
+     ],
+     "vector": [
+      "v"
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "delete": {
+        "points": [
+         1
+        ]
+       }
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": []
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10,
+     "with_payload": true,
+     "with_vector": true
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_denied_on_all_four_payload_mutation_endpoints",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "All four payload write routes (POST set, PUT overwrite, POST delete, POST clear) reject read key with 403 and missing/wrong/empty keys with 401 without modifying stored payload; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "a": 1,
+        "b": 2
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "c": 3
+     },
+     "points": [
+      1
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "z": 9
+     },
+     "points": [
+      1
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/delete?wait=true",
+    "body": {
+     "keys": [
+      "a"
+     ],
+     "points": [
+      1
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/clear?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "c": 3
+     },
+     "points": [
+      1
+     ]
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "z": 9
+     },
+     "points": [
+      1
+     ]
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/clear?wait=true",
+    "body": {
+     "points": [
+      1
+     ]
+    },
+    "key": ""
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/1",
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_denied_on_idempotent_and_missing_index_ddl",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Payload index creation and deletion with read key must return 403 even for already-existing indexes, nonexistent index names, or missing collections (never 200 no-op or 404); same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "city",
+     "field_schema": "keyword"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "city",
+     "field_schema": "keyword"
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "age",
+     "field_schema": "integer"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/city?wait=true",
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/nope?wait=true",
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/nosuch-zz/index?wait=true",
+    "body": {
+     "field_name": "city",
+     "field_schema": "keyword"
+    },
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/nosuch-zz/index/city?wait=true",
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/city?wait=true",
+    "key": "wrong"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/city?wait=true"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_denied_on_alias_changes_including_empty_actions",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection",
+   "c2": "collection"
+  },
+  "expect": "POST /collections/aliases requires global manage access so read key gets 403 even on empty actions: [], uncreated target collection, or deleting a missing alias; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-alias"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": []
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c2}",
+        "alias_name": "${c1}-bad"
+       }
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "rename_alias": {
+        "old_alias_name": "${c1}-alias",
+        "new_alias_name": "${c1}-renamed"
+       }
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "delete_alias": {
+        "alias_name": "${c1}-alias"
+       }
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "delete_alias": {
+        "alias_name": "${c1}-none"
+       }
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": []
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": []
+    },
+    "key": ""
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/aliases",
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "alias_repoint_and_auth_enforcement_through_alias",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection",
+   "c2": "collection"
+  },
+  "expect": "Reads through an alias work with read key and reflect atomic repointing to ${c2} immediately, while writes through the alias path still return 403; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Berlin"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 10,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "city": "Tokyo"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-live"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-live/exists",
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-live/points/scroll",
+    "body": {
+     "limit": 5,
+     "with_payload": true,
+     "with_vector": false
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}-live/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "delete_alias": {
+        "alias_name": "${c1}-live"
+       }
+      },
+      {
+       "create_alias": {
+        "collection_name": "${c2}",
+        "alias_name": "${c1}-live"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-live/points/scroll",
+    "body": {
+     "limit": 5,
+     "with_payload": true,
+     "with_vector": false
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-live/points/count",
+    "body": {
+     "exact": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/aliases",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/aliases",
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "deleted_collection_drops_alias_and_auth_precedence",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Deleting a collection drops its aliases; afterward read key gets exists:false and 404 on reads via the dropped alias but 403 on writes, while wrong/empty keys still get 401; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-alias"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}",
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias/exists",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias",
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}-alias/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias",
+    "key": ""
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias"
+   }
+  ]
+ },
+ {
+  "name": "admin_writes_through_alias_and_read_key_queries_alias",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Admin upserts and payload index creation via alias path take effect on the backing collection; read key can facet, query, and inspect aliases/cluster through the alias path while getting 403 on index delete; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-a"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}-a/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "cat": "books"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.8,
+        0.6,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "cat": "books"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "cat": "music"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}-a/index?wait=true",
+    "body": {
+     "field_name": "cat",
+     "field_schema": "keyword"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-a/facet",
+    "body": {
+     "key": "cat",
+     "limit": 5,
+     "exact": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-a/points/query",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "limit": 2,
+     "with_payload": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-a/aliases",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-a/cluster",
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}-a/index/cat?wait=true",
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "cat",
+     "limit": 5,
+     "exact": true
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "cluster_status_single_node_all_keys",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Single-node GET /cluster returns 200 with result.status=='disabled' for both admin and read keys (never 403 for read or fake enabled state) and 401 for missing, wrong, and empty keys; same across 1.18-1.20 (1.20 internal-auth hardening does not affect single-node).",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "key": ""
+   }
+  ]
+ },
+ {
+  "name": "collection_cluster_info_point_count_lifecycle",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Single-node GET /collections/${c1}/cluster returns peer_id 0, shard_count 1, local_shards[0].state 'Active', empty remote_shards/shard_transfers, and tracks points_count across insert, overwrite (no double-count), and delete for both admin and read keys; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ]
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 2,
+       "vector": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+       ]
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      1,
+      4
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "collection_cluster_info_multi_shard_and_single_shard",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection",
+   "c2": "collection"
+  },
+  "expect": "Single-node collection created with shard_number: 3 reports shard_count 3 and three Active local_shards (0, 1, 2) with 0 points, catching emulators that hardcode 1 shard; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     },
+     "shard_number": 3
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     },
+     "shard_number": 1
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/cluster",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": ""
+   }
+  ]
+ },
+ {
+  "name": "collection_cluster_info_auth_nonexistent_and_alias",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "GET /collections/{name}/cluster returns 401 before 404 on missing/wrong/empty keys, 404 for admin/read on nosuch-zz, and resolves aliases for both admin and read keys; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-alias"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": ""
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/cluster"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/cluster",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/cluster",
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/cluster",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias/cluster",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-alias/cluster",
+    "key": "admin"
+   }
+  ]
+ },
+ {
+  "name": "collection_cluster_info_after_delete_and_recreate",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Deleting ${c1} makes GET /collections/${c1}/cluster return 404 while GET /cluster stays 200 disabled, and recreating ${c1} resets local_shards points_count to 0 with no stale shard state; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}",
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/cluster",
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Dot"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/cluster",
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "global_collections_aliases_and_exists_auth_lifecycle",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection",
+   "c2": "collection"
+  },
+  "expect": "Read key can list collections/aliases and check /exists (200 false on missing), while GET /collections/nosuch-zz/aliases returns 404 (not empty list) and deleting ${c2} prunes its alias; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-a"
+       }
+      },
+      {
+       "create_alias": {
+        "collection_name": "${c2}",
+        "alias_name": "${c1}-b"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/aliases",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/aliases",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/aliases",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/aliases",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/nosuch-zz/exists",
+    "key": "read"
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c2}",
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/aliases",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/exists",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c2}/aliases",
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "interleaved_admin_ingest_and_read_service_with_uuids",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Interleaved admin writes and read-key reads using UUID point IDs keep state consistent after rejected 403 writes, returning 404 on deleted UUID with read key and 401 with wrong key; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "env",
+     "field_schema": "keyword"
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": "00000000-0000-4000-8000-000000000001",
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "env": "prod"
+       }
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000002",
+       "vector": [
+        0.7,
+        0.71414,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "env": "prod"
+       }
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000003",
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "env": "dev"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": "00000000-0000-4000-8000-000000000004",
+       "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "env": "staging"
+     },
+     "points": [
+      "00000000-0000-4000-8000-000000000001"
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      "00000000-0000-4000-8000-000000000003"
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "limit": 3,
+     "with_payload": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "env",
+     "limit": 5,
+     "exact": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/00000000-0000-4000-8000-000000000001",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/00000000-0000-4000-8000-000000000003",
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/00000000-0000-4000-8000-000000000003",
+    "key": "wrong"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/00000000-0000-4000-8000-000000000001",
+    "key": ""
+   }
+  ]
+ },
+ {
+  "name": "read_key_patch_collection_empty_valid_and_invalid_body",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "PATCH /collections/${c1} rejects read key with 403 even on empty {} no-op body, returns 400/422 before 403 on wrong field type, returns 401 on missing/empty key, and reflects admin patch in GET; GET /collections/${c1} config defaults may include minor version-specific fields across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {
+     "optimizers_config": {
+      "indexing_threshold": 5000
+     }
+    },
+    "key": "read"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {},
+    "key": "read"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {
+     "optimizers_config": {
+      "indexing_threshold": "not_an_int"
+     }
+    },
+    "key": "read"
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {}
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {},
+    "key": ""
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {
+     "optimizers_config": {
+      "indexing_threshold": 5000
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_noop_delete_and_payload_clear_selectors",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "Write endpoints given empty point arrays, nonexistent IDs, empty key lists, or zero-match filters must still return 403 for read key instead of short-circuiting to 200; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "keep"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "tag": "keep"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": []
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      999
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "tag",
+        "match": {
+         "value": "none"
+        }
+       }
+      ]
+     }
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/clear?wait=true",
+    "body": {
+     "points": []
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/delete?wait=true",
+    "body": {
+     "keys": [],
+     "points": [
+      1
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {},
+     "points": []
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/1",
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "batch_three_layer_precedence_401_422_403_400",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection"
+  },
+  "expect": "POST /points/batch enforces exact 3-layer order: 401 middleware before schema, 400/422 deserialization before 403 RBAC, and 403 RBAC before 400 vector-dimension check; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": "not_a_list"
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": "not_a_list"
+    },
+    "key": ""
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "bogus_op": {}
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "upsert": {
+        "points": [
+         {
+          "id": 3,
+          "vector": [
+           1.0,
+           0.0
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "upsert": {
+        "points": [
+         {
+          "id": 3,
+          "vector": [
+           0.0,
+           0.0,
+           1.0,
+           0.0
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "delete": {
+        "points": [
+         1
+        ]
+       }
+      }
+     ]
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "upsert": {
+        "points": [
+         {
+          "id": 3,
+          "vector": [
+           0.0,
+           0.0,
+           1.0,
+           0.0
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "delete": {
+        "points": [
+         1
+        ]
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1,
+      2,
+      3
+     ],
+     "with_payload": false,
+     "with_vector": false
+    },
+    "key": "read"
+   }
+  ]
+ },
+ {
+  "name": "read_key_cross_collection_lookup_from_query_and_recommend",
+  "service": "qdrant",
+  "resources": {
+   "c1": "collection",
+   "c2": "collection"
+  },
+  "expect": "Cross-collection lookup_from on /points/query and /points/recommend succeeds with read key (global read), returns 404 when lookup collection is missing, and 401 for missing/wrong/empty keys; same across 1.18-1.20.",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}",
+    "body": {
+     "vectors": {
+      "size": 4,
+      "distance": "Cosine"
+     }
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "name": "first"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.6,
+        0.8,
+        0.0,
+        0.0
+       ],
+       "payload": {
+        "name": "second"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+       ],
+       "payload": {
+        "name": "third"
+       }
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c2}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 10,
+       "vector": [
+        0.95,
+        0.31225,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "key": "admin"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": 10,
+     "lookup_from": {
+      "collection": "${c2}"
+     },
+     "limit": 2,
+     "with_payload": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/recommend",
+    "body": {
+     "positive": [
+      10
+     ],
+     "lookup_from": {
+      "collection": "${c2}"
+     },
+     "limit": 2,
+     "with_payload": true
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": 10,
+     "lookup_from": {
+      "collection": "nosuch-zz"
+     },
+     "limit": 2
+    },
+    "key": "read"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": 10,
+     "lookup_from": {
+      "collection": "${c2}"
+     },
+     "limit": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": 10,
+     "lookup_from": {
+      "collection": "${c2}"
+     },
+     "limit": 2
+    },
+    "key": "wrong"
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/recommend",
+    "body": {
+     "positive": [
+      10
+     ],
+     "lookup_from": {
+      "collection": "${c2}"
+     },
+     "limit": 2
+    },
+    "key": ""
+   }
+  ]
+ }
+]

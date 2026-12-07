@@ -226,8 +226,9 @@ class Simulator(Persistent):
 
     def _cluster_info(self, name: str) -> dict:
         """GET /collections/{name}/cluster on a single node: every shard local and Active (recorded). How real Qdrant
-        spreads points over several shards is its own hash; here they go round-robin by insertion order."""
-        c = self.collections.get(name)
+        spreads points over several shards is its own hash; here they go round-robin by insertion order. An alias
+        names its collection (recorded)."""
+        c = self.collections.get(self.aliases.get(name, name))
         if c is None:
             raise QError(404, f"Not found: Collection `{name}` doesn't exist!")
         shards = max(1, int((c.config or {}).get("shard_number") or 1))
@@ -911,6 +912,8 @@ class Simulator(Persistent):
         return res
 
     def _set_payload(self, name, data, params, raw):
+        if isinstance(data, dict) and "payload" not in data:        # the body is read before the points (recorded)
+            raise fmt("missing field `payload`" + (end_column(raw) if isinstance(raw, str) else ""))
         c = self._get(name)
         ids, missing = self._payload_targets(c, data)
         for pid in ids:
