@@ -35,8 +35,8 @@ def _is_num(v) -> bool:
 
 def rust_float(x: float) -> str:
     """f64 as Rust prints it: no exponent, shortest digits."""
-    if x != x or x in (math.inf, -math.inf):
-        return "NaN" if x != x else ("inf" if x > 0 else "-inf")
+    if not math.isfinite(x):
+        return "NaN" if math.isnan(x) else ("inf" if x > 0 else "-inf")
     if x == int(x) and abs(x) < 1e16:
         return str(int(x))
     r = repr(x)

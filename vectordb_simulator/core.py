@@ -31,7 +31,7 @@ def f32(x: float) -> float:
 def short32(x: float) -> float:
     """The float32 nearest to x, as the shortest decimal that reads back to it (what Rust prints for an f32)."""
     v = f32(x)
-    if v != v or v in (float("inf"), float("-inf")) or v == 0.0:
+    if not math.isfinite(v) or not v:          # NaN, infinities and zeros print as they are
         return v
     for p in range(1, 10):
         s = float(f"{v:.{p}g}")
@@ -68,7 +68,7 @@ def norm(a) -> float:
 def normalized(values) -> array:
     """The vector divided by its length, stored as float32; the zero vector stays as it is."""
     n = norm(values)
-    if n == 0.0:
+    if not n:
         return array("f", values)
     return array("f", (v / n for v in values))
 
@@ -139,7 +139,7 @@ class Space:
         """The raw measure between a stored vector and a prepared query."""
         if self.metric == "cosine" and not self.normalize:
             na, nb = norm(stored), norm(query)
-            return 0.0 if na == 0.0 or nb == 0.0 else dot(stored, query) / (na * nb)
+            return 0.0 if not na or not nb else dot(stored, query) / (na * nb)
         return measure(self.metric, stored, query)
 
     def graph_distance(self, a, b) -> float:
