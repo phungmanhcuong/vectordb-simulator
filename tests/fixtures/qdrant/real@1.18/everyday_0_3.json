@@ -1,0 +1,8136 @@
+[
+ {
+  "name": "filters_everyday",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0.2,
+        0.1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 10,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "d": "2024-01-05T10:00:00Z",
+        "n": {
+         "x": 1
+        },
+        "on": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.3,
+        1,
+        0.2
+       ],
+       "payload": {
+        "city": "Paris",
+        "price": 25.5,
+        "tags": [
+         "b"
+        ],
+        "d": "2024-03-01",
+        "n": {
+         "x": 2
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.1,
+        0.4,
+        1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 40,
+        "tags": [],
+        "d": "2023-12-31T23:59:59+02:00",
+        "on": false
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.9,
+        0.5,
+        0.3
+       ],
+       "payload": {
+        "city": null,
+        "price": "free",
+        "n": {
+         "x": [
+          3,
+          4
+         ]
+        }
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        -0.7,
+        0.1,
+        0.6
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "city",
+        "match": {
+         "value": "Berlin"
+        }
+       }
+      ],
+      "must_not": [
+       {
+        "key": "price",
+        "range": {
+         "gt": 20
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin",
+         "price": 10,
+         "tags": [
+          "a",
+          "b"
+         ],
+         "d": "2024-01-05T10:00:00Z",
+         "n": {
+          "x": 1
+         },
+         "on": true
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "should": [
+       {
+        "key": "city",
+        "match": {
+         "any": [
+          "Paris",
+          "Rome"
+         ]
+        }
+       },
+       {
+        "key": "tags",
+        "match": {
+         "value": "a"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin",
+         "price": 10,
+         "tags": [
+          "a",
+          "b"
+         ],
+         "d": "2024-01-05T10:00:00Z",
+         "n": {
+          "x": 1
+         },
+         "on": true
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "city": "Paris",
+         "price": 25.5,
+         "tags": [
+          "b"
+         ],
+         "d": "2024-03-01",
+         "n": {
+          "x": 2
+         }
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "city",
+        "match": {
+         "except": [
+          "Berlin"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "city": "Paris",
+         "price": 25.5,
+         "tags": [
+          "b"
+         ],
+         "d": "2024-03-01",
+         "n": {
+          "x": 2
+         }
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "is_empty": {
+         "key": "tags"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3,
+        "payload": {
+         "city": "Berlin",
+         "price": 40,
+         "tags": [],
+         "d": "2023-12-31T23:59:59+02:00",
+         "on": false
+        }
+       },
+       {
+        "id": 4,
+        "payload": {
+         "city": null,
+         "price": "free",
+         "n": {
+          "x": [
+           3,
+           4
+          ]
+         }
+        }
+       },
+       {
+        "id": 5,
+        "payload": {}
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "is_null": {
+         "key": "city"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "payload": {
+         "city": null,
+         "price": "free",
+         "n": {
+          "x": [
+           3,
+           4
+          ]
+         }
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "tags",
+        "values_count": {
+         "gte": 1
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin",
+         "price": 10,
+         "tags": [
+          "a",
+          "b"
+         ],
+         "d": "2024-01-05T10:00:00Z",
+         "n": {
+          "x": 1
+         },
+         "on": true
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "city": "Paris",
+         "price": 25.5,
+         "tags": [
+          "b"
+         ],
+         "d": "2024-03-01",
+         "n": {
+          "x": 2
+         }
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "d",
+        "range": {
+         "gte": "2024-01-01",
+         "lt": "2024-03-01T00:00:00Z"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin",
+         "price": 10,
+         "tags": [
+          "a",
+          "b"
+         ],
+         "d": "2024-01-05T10:00:00Z",
+         "n": {
+          "x": 1
+         },
+         "on": true
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "n.x",
+        "range": {
+         "gte": 2
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "city": "Paris",
+         "price": 25.5,
+         "tags": [
+          "b"
+         ],
+         "d": "2024-03-01",
+         "n": {
+          "x": 2
+         }
+        }
+       },
+       {
+        "id": 4,
+        "payload": {
+         "city": null,
+         "price": "free",
+         "n": {
+          "x": [
+           3,
+           4
+          ]
+         }
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "n.x",
+        "match": {
+         "value": 3
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "payload": {
+         "city": null,
+         "price": "free",
+         "n": {
+          "x": [
+           3,
+           4
+          ]
+         }
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "on",
+        "match": {
+         "value": false
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3,
+        "payload": {
+         "city": "Berlin",
+         "price": 40,
+         "tags": [],
+         "d": "2023-12-31T23:59:59+02:00",
+         "on": false
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": {
+       "key": "city",
+       "match": {
+        "value": "Paris"
+       }
+      }
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "city": "Paris",
+         "price": 25.5,
+         "tags": [
+          "b"
+         ],
+         "d": "2024-03-01",
+         "n": {
+          "x": 2
+         }
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "should": [
+         {
+          "key": "price",
+          "range": {
+           "lt": 11
+          }
+         },
+         {
+          "has_id": [
+           5
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin",
+         "price": 10,
+         "tags": [
+          "a",
+          "b"
+         ],
+         "d": "2024-01-05T10:00:00Z",
+         "n": {
+          "x": 1
+         },
+         "on": true
+        }
+       },
+       {
+        "id": 5,
+        "payload": {}
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "min_should": {
+       "conditions": [
+        {
+         "key": "city",
+         "match": {
+          "value": "Berlin"
+         }
+        },
+        {
+         "key": "on",
+         "match": {
+          "value": true
+         }
+        },
+        {
+         "key": "price",
+         "range": {
+          "gte": 10
+         }
+        }
+       ],
+       "min_count": 2
+      }
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin",
+         "price": 10,
+         "tags": [
+          "a",
+          "b"
+         ],
+         "d": "2024-01-05T10:00:00Z",
+         "n": {
+          "x": 1
+         },
+         "on": true
+        }
+       },
+       {
+        "id": 3,
+        "payload": {
+         "city": "Berlin",
+         "price": 40,
+         "tags": [],
+         "d": "2023-12-31T23:59:59+02:00",
+         "on": false
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "scroll_pages",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0.2,
+        0.1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 10,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "d": "2024-01-05T10:00:00Z",
+        "n": {
+         "x": 1
+        },
+        "on": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.3,
+        1,
+        0.2
+       ],
+       "payload": {
+        "city": "Paris",
+        "price": 25.5,
+        "tags": [
+         "b"
+        ],
+        "d": "2024-03-01",
+        "n": {
+         "x": 2
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.1,
+        0.4,
+        1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 40,
+        "tags": [],
+        "d": "2023-12-31T23:59:59+02:00",
+        "on": false
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.9,
+        0.5,
+        0.3
+       ],
+       "payload": {
+        "city": null,
+        "price": "free",
+        "n": {
+         "x": [
+          3,
+          4
+         ]
+        }
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        -0.7,
+        0.1,
+        0.6
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin",
+         "price": 10,
+         "tags": [
+          "a",
+          "b"
+         ],
+         "d": "2024-01-05T10:00:00Z",
+         "n": {
+          "x": 1
+         },
+         "on": true
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "city": "Paris",
+         "price": 25.5,
+         "tags": [
+          "b"
+         ],
+         "d": "2024-03-01",
+         "n": {
+          "x": 2
+         }
+        }
+       }
+      ],
+      "next_page_offset": 3
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "offset": 3
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3,
+        "payload": {
+         "city": "Berlin",
+         "price": 40,
+         "tags": [],
+         "d": "2023-12-31T23:59:59+02:00",
+         "on": false
+        }
+       },
+       {
+        "id": 4,
+        "payload": {
+         "city": null,
+         "price": "free",
+         "n": {
+          "x": [
+           3,
+           4
+          ]
+         }
+        }
+       }
+      ],
+      "next_page_offset": 5
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "offset": 3,
+     "with_payload": false,
+     "with_vector": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3,
+        "vector": [
+         0.09245003,
+         0.36980012,
+         0.9245003
+        ]
+       },
+       {
+        "id": 4,
+        "vector": [
+         0.8392543,
+         0.4662524,
+         0.27975145
+        ]
+       }
+      ],
+      "next_page_offset": 5
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 0
+    },
+    "status": 422,
+    "response": {
+     "status": {
+      "error": "Validation error in JSON body: [scroll_request.limit: value 0 invalid, must be 1 or larger]"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "offset": 99
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "price",
+     "field_schema": "float"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "order_by": "price"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin",
+         "price": 10,
+         "tags": [
+          "a",
+          "b"
+         ],
+         "d": "2024-01-05T10:00:00Z",
+         "n": {
+          "x": 1
+         },
+         "on": true
+        },
+        "order_value": 10.0
+       },
+       {
+        "id": 2,
+        "payload": {
+         "city": "Paris",
+         "price": 25.5,
+         "tags": [
+          "b"
+         ],
+         "d": "2024-03-01",
+         "n": {
+          "x": 2
+         }
+        },
+        "order_value": 25.5
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 3,
+     "order_by": {
+      "key": "price",
+      "direction": "desc"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3,
+        "payload": {
+         "city": "Berlin",
+         "price": 40,
+         "tags": [],
+         "d": "2023-12-31T23:59:59+02:00",
+         "on": false
+        },
+        "order_value": 40.0
+       },
+       {
+        "id": 2,
+        "payload": {
+         "city": "Paris",
+         "price": 25.5,
+         "tags": [
+          "b"
+         ],
+         "d": "2024-03-01",
+         "n": {
+          "x": 2
+         }
+        },
+        "order_value": 25.5
+       },
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin",
+         "price": 10,
+         "tags": [
+          "a",
+          "b"
+         ],
+         "d": "2024-01-05T10:00:00Z",
+         "n": {
+          "x": 1
+         },
+         "on": true
+        },
+        "order_value": 10.0
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 3,
+     "order_by": {
+      "key": "price",
+      "start_from": 20
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "city": "Paris",
+         "price": 25.5,
+         "tags": [
+          "b"
+         ],
+         "d": "2024-03-01",
+         "n": {
+          "x": 2
+         }
+        },
+        "order_value": 25.5
+       },
+       {
+        "id": 3,
+        "payload": {
+         "city": "Berlin",
+         "price": 40,
+         "tags": [],
+         "d": "2023-12-31T23:59:59+02:00",
+         "on": false
+        },
+        "order_value": 40.0
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "order_by": "city"
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: No range index for `order_by` key: `city`. Please create one to use `order_by`. Check https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which payload schemas support Range conditions"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 2,
+     "offset": 2,
+     "order_by": "price"
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Cannot use an `offset` when using `order_by`. The alternative for paging is to use `order_by.start_from` and a filter to exclude the IDs that you've already seen for the `order_by.start_from` value"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "with_payload": [
+      "city",
+      "n.x"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin",
+         "n": {
+          "x": 1
+         }
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "city": "Paris",
+         "n": {
+          "x": 2
+         }
+        }
+       },
+       {
+        "id": 3,
+        "payload": {
+         "city": "Berlin"
+        }
+       },
+       {
+        "id": 4,
+        "payload": {
+         "city": null,
+         "n": {
+          "x": [
+           3,
+           4
+          ]
+         }
+        }
+       },
+       {
+        "id": 5,
+        "payload": {}
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "with_payload": {
+      "exclude": [
+       "tags",
+       "d"
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Berlin",
+         "price": 10,
+         "n": {
+          "x": 1
+         },
+         "on": true
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "city": "Paris",
+         "price": 25.5,
+         "n": {
+          "x": 2
+         }
+        }
+       },
+       {
+        "id": 3,
+        "payload": {
+         "city": "Berlin",
+         "price": 40,
+         "on": false
+        }
+       },
+       {
+        "id": 4,
+        "payload": {
+         "city": null,
+         "price": "free",
+         "n": {
+          "x": [
+           3,
+           4
+          ]
+         }
+        }
+       },
+       {
+        "id": 5,
+        "payload": {}
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_forms",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0.2,
+        0.1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 10,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "d": "2024-01-05T10:00:00Z",
+        "n": {
+         "x": 1
+        },
+        "on": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.3,
+        1,
+        0.2
+       ],
+       "payload": {
+        "city": "Paris",
+        "price": 25.5,
+        "tags": [
+         "b"
+        ],
+        "d": "2024-03-01",
+        "n": {
+         "x": 2
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.1,
+        0.4,
+        1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 40,
+        "tags": [],
+        "d": "2023-12-31T23:59:59+02:00",
+        "on": false
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.9,
+        0.5,
+        0.3
+       ],
+       "payload": {
+        "city": null,
+        "price": "free",
+        "n": {
+         "x": [
+          3,
+          4
+         ]
+        }
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        -0.7,
+        0.1,
+        0.6
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      0,
+      0
+     ],
+     "limit": 3
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.9759
+       },
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.83925
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.28222
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.9759": [
+       1
+      ],
+      "0.83925": [
+       4
+      ],
+      "0.28222": [
+       2
+      ],
+      "0.09245": [
+       3
+      ],
+      "-0.75483": [
+       5
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": 2,
+     "limit": 3
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.7281
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.54791
+       },
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.47739
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.7281": [
+       4
+      ],
+      "0.54791": [
+       3
+      ],
+      "0.47739": [
+       1
+      ],
+      "0.010144": [
+       5
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "nearest": [
+       1,
+       0,
+       0
+      ]
+     },
+     "limit": 2,
+     "with_payload": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.9759,
+        "payload": {
+         "city": "Berlin",
+         "price": 10,
+         "tags": [
+          "a",
+          "b"
+         ],
+         "d": "2024-01-05T10:00:00Z",
+         "n": {
+          "x": 1
+         },
+         "on": true
+        }
+       },
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.83925,
+        "payload": {
+         "city": null,
+         "price": "free",
+         "n": {
+          "x": [
+           3,
+           4
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.9759": [
+       1
+      ],
+      "0.83925": [
+       4
+      ],
+      "0.28222": [
+       2
+      ],
+      "0.09245": [
+       3
+      ],
+      "-0.75483": [
+       5
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "recommend": {
+       "positive": [
+        1,
+        [
+         1,
+         1,
+         0
+        ]
+       ],
+       "negative": [
+        3
+       ]
+      }
+     },
+     "limit": 3
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.78244
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.51995
+       },
+       {
+        "id": 5,
+        "version": 1,
+        "score": -0.84267
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.78244": [
+       4
+      ],
+      "0.51995": [
+       2
+      ],
+      "-0.84267": [
+       5
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "recommend": {
+       "positive": [
+        1
+       ],
+       "strategy": "best_score"
+      }
+     },
+     "limit": 3
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.74191
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.66156
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.60084
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.74191": [
+       4
+      ],
+      "0.66156": [
+       2
+      ],
+      "0.60084": [
+       3
+      ],
+      "0.30258": [
+       5
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "recommend": {
+       "positive": [
+        1,
+        2
+       ],
+       "negative": [
+        5
+       ],
+       "strategy": "sum_scores"
+      }
+     },
+     "limit": 3
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "version": 1,
+        "score": 2.0676
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.23229
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "2.0676": [
+       4
+      ],
+      "0.23229": [
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "order_by": "price"
+     }
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: No range index for `order_by` key: `price`. Please create one to use `order_by`. Check https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which payload schemas support Range conditions"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "limit": 2
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 0,
+        "score": 1.0
+       },
+       {
+        "id": 2,
+        "version": 0,
+        "score": 1.0
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "1": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      0
+     ],
+     "limit": 2
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Vector dimension error: expected dim: 3, got 2"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": 99
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: No point with id 99 found"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      0,
+      0
+     ],
+     "limit": 2,
+     "offset": 1,
+     "score_threshold": 0.5
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.83925
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.9759": [
+       1
+      ],
+      "0.83925": [
+       4
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      0,
+      0
+     ],
+     "using": "nope"
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Not existing vector name error: nope"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "sample": "random"
+     },
+     "limit": 10,
+     "filter": {
+      "must": [
+       {
+        "has_id": [
+         2
+        ]
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "version": 0,
+        "score": 1.0
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "1": [
+       2
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "distances",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "d": {
+       "size": 2,
+       "distance": "Dot"
+      },
+      "e": {
+       "size": 2,
+       "distance": "Euclid"
+      },
+      "m": {
+       "size": 2,
+       "distance": "Manhattan"
+      },
+      "c": {
+       "size": 2,
+       "distance": "Cosine"
+      }
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "d": [
+         1,
+         2
+        ],
+        "e": [
+         1,
+         2
+        ],
+        "m": [
+         1,
+         2
+        ],
+        "c": [
+         1,
+         2
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": {
+        "d": [
+         3,
+         -1
+        ],
+        "e": [
+         3,
+         -1
+        ],
+        "m": [
+         3,
+         -1
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": {
+        "e": [
+         0,
+         0
+        ],
+        "c": [
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      1
+     ],
+     "using": "d",
+     "limit": 5,
+     "with_vector": [
+      "d"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 3.0,
+        "vector": {
+         "d": [
+          1.0,
+          2.0
+         ]
+        }
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 2.0,
+        "vector": {
+         "d": [
+          3.0,
+          -1.0
+         ]
+        }
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "3": [
+       1
+      ],
+      "2": [
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      1
+     ],
+     "using": "e",
+     "limit": 5,
+     "with_vector": [
+      "e"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 1.0,
+        "vector": {
+         "e": [
+          1.0,
+          2.0
+         ]
+        }
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 1.4142,
+        "vector": {
+         "e": [
+          0.0,
+          0.0
+         ]
+        }
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 2.8284,
+        "vector": {
+         "e": [
+          3.0,
+          -1.0
+         ]
+        }
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "1": [
+       1
+      ],
+      "1.4142": [
+       3
+      ],
+      "2.8284": [
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      1
+     ],
+     "using": "m",
+     "limit": 5,
+     "with_vector": [
+      "m"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 1.0,
+        "vector": {
+         "m": [
+          1.0,
+          2.0
+         ]
+        }
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 4.0,
+        "vector": {
+         "m": [
+          3.0,
+          -1.0
+         ]
+        }
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "1": [
+       1
+      ],
+      "4": [
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      1
+     ],
+     "using": "c",
+     "limit": 5,
+     "with_vector": [
+      "c"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.94868,
+        "vector": {
+         "c": [
+          0.4472136,
+          0.8944272
+         ]
+        }
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.0,
+        "vector": {
+         "c": [
+          0.0,
+          0.0
+         ]
+        }
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.94868": [
+       1
+      ],
+      "0": [
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      1
+     ],
+     "using": "e",
+     "score_threshold": 1.5
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 1.0
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 1.4142
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "1": [
+       1
+      ],
+      "1.4142": [
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      1
+     ],
+     "using": "d",
+     "score_threshold": 2.5
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 3.0
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "3": [
+       1
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      1
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Not existing vector name error: "
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "has_vector": "c"
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {}
+       },
+       {
+        "id": 3,
+        "payload": {}
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/vectors/delete?wait=true",
+    "body": {
+     "points": [
+      1
+     ],
+     "vector": [
+      "d"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 2,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/1",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "id": 1,
+      "payload": {},
+      "vector": {
+       "c": [
+        0.4472136,
+        0.8944272
+       ],
+       "e": [
+        1.0,
+        2.0
+       ],
+       "m": [
+        1.0,
+        2.0
+       ]
+      }
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "payload_ops",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0.2,
+        0.1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 10,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "d": "2024-01-05T10:00:00Z",
+        "n": {
+         "x": 1
+        },
+        "on": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.3,
+        1,
+        0.2
+       ],
+       "payload": {
+        "city": "Paris",
+        "price": 25.5,
+        "tags": [
+         "b"
+        ],
+        "d": "2024-03-01",
+        "n": {
+         "x": 2
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.1,
+        0.4,
+        1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 40,
+        "tags": [],
+        "d": "2023-12-31T23:59:59+02:00",
+        "on": false
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.9,
+        0.5,
+        0.3
+       ],
+       "payload": {
+        "city": null,
+        "price": "free",
+        "n": {
+         "x": [
+          3,
+          4
+         ]
+        }
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        -0.7,
+        0.1,
+        0.6
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "city": "Rome",
+      "new": {
+       "a": 1
+      }
+     },
+     "points": [
+      1,
+      2
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 2,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "b": 2
+     },
+     "key": "new",
+     "points": [
+      1
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "only": 1
+     },
+     "points": [
+      3
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 4,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/delete?wait=true",
+    "body": {
+     "keys": [
+      "new.a",
+      "tags[0]",
+      "n"
+     ],
+     "filter": {
+      "must": [
+       {
+        "key": "city",
+        "match": {
+         "value": "Rome"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 5,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload/clear?wait=true",
+    "body": {
+     "points": [
+      4
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 6,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "limit": 10
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "city": "Rome",
+         "price": 10,
+         "tags": [
+          "a",
+          "b"
+         ],
+         "d": "2024-01-05T10:00:00Z",
+         "new": {
+          "b": 2
+         },
+         "on": true
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "city": "Rome",
+         "price": 25.5,
+         "tags": [
+          "b"
+         ],
+         "d": "2024-03-01",
+         "new": {}
+        }
+       },
+       {
+        "id": 3,
+        "payload": {
+         "only": 1
+        }
+       },
+       {
+        "id": 4,
+        "payload": {}
+       },
+       {
+        "id": 5,
+        "payload": {}
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "x": 1
+     }
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: Either list of point ids or filter must be provided"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/payload?wait=true",
+    "body": {
+     "payload": {
+      "x": 1
+     },
+     "points": [
+      77
+     ]
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: No point with id 77 found"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/77",
+    "body": null,
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Point with id 77 does not exists!"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points",
+    "body": {
+     "ids": [
+      1,
+      77,
+      3
+     ],
+     "with_payload": [
+      "city"
+     ],
+     "with_vector": true
+    },
+    "status": 200,
+    "response": {
+     "result": [
+      {
+       "id": 1,
+       "payload": {
+        "city": "Rome"
+       },
+       "vector": [
+        0.9759001,
+        0.19518003,
+        0.097590014
+       ]
+      },
+      {
+       "id": 3,
+       "payload": {},
+       "vector": [
+        0.09245003,
+        0.36980012,
+        0.9245003
+       ]
+      }
+     ],
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "writes_bad",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Vector dimension error: expected dim: 3, got 2"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": -1,
+       "vector": [
+        1,
+        0,
+        0
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: value -1 is not a valid point ID, valid values are either an unsigned integer or a UUID"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": "abc",
+       "vector": [
+        1,
+        0,
+        0
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: value abc is not a valid point ID, valid values are either an unsigned integer or a UUID"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: missing field `vector`"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": []
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Bad request: Empty update request"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {},
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: Invalid PointInsertOperations format"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        "a",
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: data did not match any variant of untagged enum VectorStruct"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "x": [
+         1,
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Not existing vector name error: x"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "batch": {
+      "ids": [
+       1,
+       2
+      ],
+      "vectors": [
+       [
+        1,
+        0,
+        0
+       ]
+      ]
+     }
+    },
+    "status": 422,
+    "response": {
+     "status": {
+      "error": "Validation error in JSON body: [batch.batch: number of ids and vectors must be equal (2 != 1)]"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "batch": {
+      "ids": [
+       1,
+       2
+      ],
+      "vectors": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "payloads": [
+       {
+        "a": 1
+       },
+       null
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 2,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "with_vector": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "a": 1
+        },
+        "vector": [
+         1.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "id": 2,
+        "payload": {},
+        "vector": [
+         0.0,
+         1.0,
+         0.0
+        ]
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 409,
+    "response": {
+     "status": {
+      "error": "Wrong input: Collection `${c1}` already exists!"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 0,
+      "distance": "Cosine"
+     }
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: data did not match any variant of untagged enum VectorsConfig at line 1 column 46"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "cosine"
+     }
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: data did not match any variant of untagged enum VectorsConfig at line 1 column 46"
+     },
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "text_index",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {
+        "t": "The Quick brown-fox, jumps!"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1,
+        1
+       ],
+       "payload": {
+        "t": "quick fixes for browsers"
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0,
+        1
+       ],
+       "payload": {
+        "t": [
+         "lazy dogs",
+         "quickly brown"
+        ]
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "quick"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "t": "quick fixes for browsers"
+        }
+       },
+       {
+        "id": 3,
+        "payload": {
+         "t": [
+          "lazy dogs",
+          "quickly brown"
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "t",
+     "field_schema": {
+      "type": "text",
+      "tokenizer": "word",
+      "lowercase": true,
+      "min_token_len": 2,
+      "phrase_matching": true
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "quick"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "t": "The Quick brown-fox, jumps!"
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "t": "quick fixes for browsers"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "brown quick"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "t": "The Quick brown-fox, jumps!"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "phrase": "brown fox"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "t": "The Quick brown-fox, jumps!"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "phrase": "quick fox"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text_any": "dogs fixes"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "t": "quick fixes for browsers"
+        }
+       },
+       {
+        "id": 3,
+        "payload": {
+         "t": [
+          "lazy dogs",
+          "quickly brown"
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": ""
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "value": "lazy dogs"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3,
+        "payload": {
+         "t": [
+          "lazy dogs",
+          "quickly brown"
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "t",
+     "field_schema": {
+      "type": "text",
+      "tokenizer": "prefix",
+      "min_token_len": 1,
+      "max_token_len": 5
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 5,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "bro"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "t": "The Quick brown-fox, jumps!"
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "t": "quick fixes for browsers"
+        }
+       },
+       {
+        "id": 3,
+        "payload": {
+         "t": [
+          "lazy dogs",
+          "quickly brown"
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "Qui"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "t": "The Quick brown-fox, jumps!"
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "t": "quick fixes for browsers"
+        }
+       },
+       {
+        "id": 3,
+        "payload": {
+         "t": [
+          "lazy dogs",
+          "quickly brown"
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}/index/t?wait=true",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 7,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "t",
+        "match": {
+         "text": "Quick"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "t": "The Quick brown-fox, jumps!"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "geo_everyday",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {
+        "loc": {
+         "lon": 13.4,
+         "lat": 52.5
+        }
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {
+        "loc": [
+         {
+          "lon": 2.35,
+          "lat": 48.85
+         },
+         {
+          "lon": -0.1,
+          "lat": 51.5
+         }
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0,
+        1
+       ],
+       "payload": {
+        "loc": {
+         "lon": 200,
+         "lat": 5
+        }
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_radius": {
+         "center": {
+          "lon": 13.3,
+          "lat": 52.4
+         },
+         "radius": 20000
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "loc": {
+          "lon": 13.4,
+          "lat": 52.5
+         }
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_radius": {
+         "center": {
+          "lon": -0.1,
+          "lat": 51.4
+         },
+         "radius": 11000
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_radius": {
+         "center": {
+          "lon": -0.1,
+          "lat": 51.4
+         },
+         "radius": 11130
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "loc": [
+          {
+           "lon": 2.35,
+           "lat": 48.85
+          },
+          {
+           "lon": -0.1,
+           "lat": 51.5
+          }
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_bounding_box": {
+         "top_left": {
+          "lon": -1,
+          "lat": 53
+         },
+         "bottom_right": {
+          "lon": 3,
+          "lat": 48
+         }
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "loc": [
+          {
+           "lon": 2.35,
+           "lat": 48.85
+          },
+          {
+           "lon": -0.1,
+           "lat": 51.5
+          }
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_bounding_box": {
+         "top_left": {
+          "lon": 170,
+          "lat": 10
+         },
+         "bottom_right": {
+          "lon": -170,
+          "lat": 0
+         }
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3,
+        "payload": {
+         "loc": {
+          "lon": 200,
+          "lat": 5
+         }
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_polygon": {
+         "exterior": {
+          "points": [
+           {
+            "lon": 10,
+            "lat": 50
+           },
+           {
+            "lon": 15,
+            "lat": 50
+           },
+           {
+            "lon": 15,
+            "lat": 55
+           },
+           {
+            "lon": 10,
+            "lat": 50
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "loc": {
+          "lon": 13.4,
+          "lat": 52.5
+         }
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "loc",
+     "field_schema": "geo"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "loc",
+        "geo_radius": {
+         "center": {
+          "lon": 13.3,
+          "lat": 52.4
+         },
+         "radius": 20000
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "loc": {
+          "lon": 13.4,
+          "lat": 52.5
+         }
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "sparse_everyday",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {},
+     "sparse_vectors": {
+      "s": {},
+      "i": {
+       "modifier": "idf"
+      }
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": {
+        "s": {
+         "indices": [
+          1,
+          5
+         ],
+         "values": [
+          0.5,
+          1
+         ]
+        },
+        "i": {
+         "indices": [
+          1,
+          2
+         ],
+         "values": [
+          1,
+          1
+         ]
+        }
+       }
+      },
+      {
+       "id": 2,
+       "vector": {
+        "s": {
+         "indices": [
+          5,
+          1
+         ],
+         "values": [
+          2,
+          0.1
+         ]
+        },
+        "i": {
+         "indices": [
+          1
+         ],
+         "values": [
+          2
+         ]
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": {}
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "indices": [
+       1
+      ],
+      "values": [
+       1
+      ]
+     },
+     "using": "s",
+     "with_vector": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.5,
+        "vector": {
+         "s": {
+          "indices": [
+           1,
+           5
+          ],
+          "values": [
+           0.5,
+           1.0
+          ]
+         },
+         "i": {
+          "indices": [
+           1,
+           2
+          ],
+          "values": [
+           1.0,
+           1.0
+          ]
+         }
+        }
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.1,
+        "vector": {
+         "s": {
+          "indices": [
+           1,
+           5
+          ],
+          "values": [
+           0.1,
+           2.0
+          ]
+         },
+         "i": {
+          "indices": [
+           1
+          ],
+          "values": [
+           2.0
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.5": [
+       1
+      ],
+      "0.1": [
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "indices": [
+       5,
+       9
+      ],
+      "values": [
+       1,
+       1
+      ]
+     },
+     "using": "s"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "version": 1,
+        "score": 2.0
+       },
+       {
+        "id": 1,
+        "version": 1,
+        "score": 1.0
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "2": [
+       2
+      ],
+      "1": [
+       1
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "indices": [
+       1,
+       2
+      ],
+      "values": [
+       1,
+       1
+      ]
+     },
+     "using": "i"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.87547
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.36464
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.87547": [
+       1
+      ],
+      "0.36464": [
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "indices": [
+       7
+      ],
+      "values": [
+       1
+      ]
+     },
+     "using": "s"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": []
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {}
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "indices": [
+       1,
+       1
+      ],
+      "values": [
+       1,
+       1
+      ]
+     },
+     "using": "s"
+    },
+    "status": 422,
+    "response": {
+     "status": {
+      "error": "Validation error in JSON body: [internal.query.indices: Validation error: must be unique [{}]]"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "indices": [
+       1
+      ],
+      "values": [
+       1,
+       2
+      ]
+     },
+     "using": "s"
+    },
+    "status": 422,
+    "response": {
+     "status": {
+      "error": "Validation error in JSON body: [internal.query.values: Validation error: must be the same length as indices [{}]]"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      2
+     ],
+     "using": "s"
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Conversion between sparse and regular vectors failed"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "green",
+      "optimizer_status": "ok",
+      "indexed_vectors_count": 4,
+      "points_count": 3,
+      "segments_count": 4,
+      "config": {
+       "params": {
+        "vectors": {},
+        "shard_number": 1,
+        "replication_factor": 1,
+        "write_consistency_factor": 1,
+        "on_disk_payload": true,
+        "sparse_vectors": {
+         "i": {
+          "modifier": "idf"
+         },
+         "s": {}
+        }
+       },
+       "hnsw_config": {
+        "m": 16,
+        "ef_construct": 100,
+        "full_scan_threshold": 10000,
+        "max_indexing_threads": 0,
+        "on_disk": false
+       },
+       "optimizer_config": {
+        "deleted_threshold": 0.2,
+        "vacuum_min_vector_number": 1000,
+        "default_segment_number": 0,
+        "max_segment_size": null,
+        "memmap_threshold": null,
+        "indexing_threshold": 10000,
+        "flush_interval_sec": 5,
+        "max_optimization_threads": null,
+        "prevent_unoptimized": null
+       },
+       "wal_config": {
+        "wal_capacity_mb": 32,
+        "wal_segments_ahead": 0,
+        "wal_retain_closed": 1
+       },
+       "quantization_config": null
+      },
+      "payload_schema": {},
+      "update_queue": {
+       "length": 0
+      }
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "multi_vector",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Cosine",
+      "multivector_config": {
+       "comparator": "max_sim"
+      }
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        [
+         1,
+         0
+        ],
+        [
+         0,
+         1
+        ]
+       ],
+       "payload": {}
+      },
+      {
+       "id": 2,
+       "vector": [
+        [
+         0.6,
+         0.8
+        ]
+       ],
+       "payload": {}
+      },
+      {
+       "id": 3,
+       "vector": [
+        1,
+        1
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      [
+       1,
+       0
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "with_vector": true
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Conversion between sparse and regular vectors failed"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      1,
+      0
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 1.0
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.70711
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.6
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "1": [
+       1
+      ],
+      "0.70711": [
+       3
+      ],
+      "0.6": [
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": [
+      [
+       1,
+       0
+      ],
+      [
+       1
+      ]
+     ]
+    },
+    "status": 422,
+    "response": {
+     "status": {
+      "error": "Validation error in JSON body: [internal.query.values: Validation error: must be the same length as indices [{}]]"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 4,
+       "vector": [],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 422,
+    "response": {
+     "status": {
+      "error": "Validation error in JSON body: [points[0].vector.vector: dense vector must not be empty]"
+     },
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "groups_facets",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0.2,
+        0.1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 10,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "d": "2024-01-05T10:00:00Z",
+        "n": {
+         "x": 1
+        },
+        "on": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.3,
+        1,
+        0.2
+       ],
+       "payload": {
+        "city": "Paris",
+        "price": 25.5,
+        "tags": [
+         "b"
+        ],
+        "d": "2024-03-01",
+        "n": {
+         "x": 2
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.1,
+        0.4,
+        1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 40,
+        "tags": [],
+        "d": "2023-12-31T23:59:59+02:00",
+        "on": false
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.9,
+        0.5,
+        0.3
+       ],
+       "payload": {
+        "city": null,
+        "price": "free",
+        "n": {
+         "x": [
+          3,
+          4
+         ]
+        }
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        -0.7,
+        0.1,
+        0.6
+       ],
+       "payload": {}
+      },
+      {
+       "id": 6,
+       "vector": [
+        0.8,
+        0.1,
+        0.1
+       ],
+       "payload": {
+        "city": "Paris",
+        "price": 25.5,
+        "tags": [
+         "a",
+         "c"
+        ]
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query/groups",
+    "body": {
+     "query": [
+      1,
+      0,
+      0
+     ],
+     "group_by": "city",
+     "limit": 2,
+     "group_size": 2,
+     "with_payload": [
+      "price"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "groups": [
+       {
+        "hits": [
+         {
+          "id": 6,
+          "version": 1,
+          "score": 0.98473,
+          "payload": {
+           "price": 25.5
+          }
+         },
+         {
+          "id": 2,
+          "version": 1,
+          "score": 0.28222,
+          "payload": {
+           "price": 25.5
+          }
+         }
+        ],
+        "id": "Paris"
+       },
+       {
+        "hits": [
+         {
+          "id": 1,
+          "version": 1,
+          "score": 0.9759,
+          "payload": {
+           "price": 10
+          }
+         },
+         {
+          "id": 3,
+          "version": 1,
+          "score": 0.09245,
+          "payload": {
+           "price": 40
+          }
+         }
+        ],
+        "id": "Berlin"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query/groups",
+    "body": {
+     "query": [
+      1,
+      0,
+      0
+     ],
+     "group_by": "tags",
+     "limit": 5
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "groups": [
+       {
+        "hits": [
+         {
+          "id": 6,
+          "version": 1,
+          "score": 0.98473
+         }
+        ],
+        "id": "c"
+       },
+       {
+        "hits": [
+         {
+          "id": 6,
+          "version": 1,
+          "score": 0.98473
+         },
+         {
+          "id": 1,
+          "version": 1,
+          "score": 0.9759
+         }
+        ],
+        "id": "a"
+       },
+       {
+        "hits": [
+         {
+          "id": 1,
+          "version": 1,
+          "score": 0.9759
+         },
+         {
+          "id": 2,
+          "version": 1,
+          "score": 0.28222
+         }
+        ],
+        "id": "b"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "city"
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: No appropriate index for faceting: `city`. Please create one to facet on this field. Check https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which payload schemas support Match conditions"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "city",
+     "field_schema": "keyword"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "tags",
+     "field_schema": "keyword"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 5,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "city"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "hits": [
+       {
+        "value": "Berlin",
+        "count": 2
+       },
+       {
+        "value": "Paris",
+        "count": 2
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "tags",
+     "limit": 2,
+     "exact": true,
+     "filter": {
+      "must": [
+       {
+        "key": "city",
+        "match": {
+         "value": "Paris"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "hits": [
+       {
+        "value": "a",
+        "count": 1
+       },
+       {
+        "value": "b",
+        "count": 1
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/facet",
+    "body": {
+     "key": "price"
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: No appropriate index for faceting: `price`. Please create one to facet on this field. Check https://qdrant.tech/documentation/concepts/indexing/#payload-index to see which payload schemas support Match conditions"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "city",
+        "match": {
+         "value": "Paris"
+        }
+       }
+      ]
+     },
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "count": 2
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {},
+    "status": 200,
+    "response": {
+     "result": {
+      "count": 6
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "formula_everyday",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0.2,
+        0.1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 10,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "d": "2024-01-05T10:00:00Z",
+        "n": {
+         "x": 1
+        },
+        "on": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.3,
+        1,
+        0.2
+       ],
+       "payload": {
+        "city": "Paris",
+        "price": 25.5,
+        "tags": [
+         "b"
+        ],
+        "d": "2024-03-01",
+        "n": {
+         "x": 2
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.1,
+        0.4,
+        1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 40,
+        "tags": [],
+        "d": "2023-12-31T23:59:59+02:00",
+        "on": false
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.9,
+        0.5,
+        0.3
+       ],
+       "payload": {
+        "city": null,
+        "price": "free",
+        "n": {
+         "x": [
+          3,
+          4
+         ]
+        }
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        -0.7,
+        0.1,
+        0.6
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0
+      ],
+      "limit": 4
+     },
+     "query": {
+      "formula": {
+       "sum": [
+        "$score",
+        {
+         "mult": [
+          0.5,
+          {
+           "key": "city",
+           "match": {
+            "value": "Berlin"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "limit": 4
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 1.4759
+       },
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.83925
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.59245
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.28222
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "1.4759": [
+       1
+      ],
+      "0.83925": [
+       4
+      ],
+      "0.59245": [
+       3
+      ],
+      "0.28222": [
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0
+      ],
+      "limit": 4
+     },
+     "query": {
+      "formula": {
+       "mult": [
+        "$score",
+        {
+         "neg": 2
+        }
+       ]
+      }
+     },
+     "limit": 4
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3,
+        "version": 1,
+        "score": -0.1849
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": -0.56443
+       },
+       {
+        "id": 4,
+        "version": 1,
+        "score": -1.6785
+       },
+       {
+        "id": 1,
+        "version": 1,
+        "score": -1.9518
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "-0.1849": [
+       3
+      ],
+      "-0.56443": [
+       2
+      ],
+      "-1.6785": [
+       4
+      ],
+      "-1.9518": [
+       1
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0
+      ],
+      "limit": 4
+     },
+     "query": {
+      "formula": {
+       "div": {
+        "left": "$score",
+        "right": {
+         "abs": -4
+        }
+       }
+      }
+     },
+     "limit": 4
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.24398
+       },
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.20981
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.070554
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.023113
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.24398": [
+       1
+      ],
+      "0.20981": [
+       4
+      ],
+      "0.070554": [
+       2
+      ],
+      "0.023113": [
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0
+      ],
+      "limit": 4
+     },
+     "query": {
+      "formula": {
+       "exp_decay": {
+        "x": {
+         "datetime_key": "d"
+        },
+        "target": {
+         "datetime": "2024-01-01T00:00:00Z"
+        },
+        "scale": 86400
+       }
+      }
+     },
+     "limit": 4
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Expected datetime value for d in the payload and/or in the formula defaults. Error: No value found in a payload nor defaults"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0
+      ],
+      "limit": 4
+     },
+     "query": {
+      "formula": "price"
+     },
+     "limit": 4
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Expected number value for price in the payload and/or in the formula defaults. Error: Value is not a number"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0
+      ],
+      "limit": 4
+     },
+     "query": {
+      "formula": {
+       "sum": [
+        "$score",
+        "$score[1]"
+       ]
+      }
+     },
+     "limit": 4
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.9759
+       },
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.83925
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.28222
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.09245
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.9759": [
+       1
+      ],
+      "0.83925": [
+       4
+      ],
+      "0.28222": [
+       2
+      ],
+      "0.09245": [
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0
+      ],
+      "limit": 4
+     },
+     "query": {
+      "formula": {
+       "max": [
+        1,
+        2
+       ]
+      }
+     },
+     "limit": 4
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: Expected some form of vector, id, or a type of query at line 1 column 97"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0
+      ],
+      "limit": 4
+     },
+     "query": {
+      "formula": {
+       "pow": {
+        "base": "$score",
+        "exponent": 2
+       }
+      }
+     },
+     "limit": 4
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.95238
+       },
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.70435
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.079646
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.008547
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.95238": [
+       1
+      ],
+      "0.70435": [
+       4
+      ],
+      "0.079646": [
+       2
+      ],
+      "0.008547": [
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0,
+       0
+      ],
+      "limit": 4
+     },
+     "query": {
+      "formula": {
+       "mult": [
+        "$score",
+        "price"
+       ]
+      },
+      "defaults": {
+       "price": 1
+      }
+     },
+     "limit": 4
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Expected number value for price in the payload and/or in the formula defaults. Error: Value is not a number"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "formula": "$score"
+     }
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Validation failed: cannot apply Formula without prefetches"
+     },
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "fusion_params",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0.2,
+        0.1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 10,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "d": "2024-01-05T10:00:00Z",
+        "n": {
+         "x": 1
+        },
+        "on": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.3,
+        1,
+        0.2
+       ],
+       "payload": {
+        "city": "Paris",
+        "price": 25.5,
+        "tags": [
+         "b"
+        ],
+        "d": "2024-03-01",
+        "n": {
+         "x": 2
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.1,
+        0.4,
+        1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 40,
+        "tags": [],
+        "d": "2023-12-31T23:59:59+02:00",
+        "on": false
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.9,
+        0.5,
+        0.3
+       ],
+       "payload": {
+        "city": null,
+        "price": "free",
+        "n": {
+         "x": [
+          3,
+          4
+         ]
+        }
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        -0.7,
+        0.1,
+        0.6
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": [
+      {
+       "query": [
+        1,
+        0,
+        0
+       ],
+       "limit": 3
+      },
+      {
+       "query": [
+        0,
+        0,
+        1
+       ],
+       "limit": 3
+      }
+     ],
+     "query": {
+      "fusion": "rrf"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.58333
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.5
+       },
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.5
+       },
+       {
+        "id": 5,
+        "version": 1,
+        "score": 0.33333
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.25
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.58333": [
+       4
+      ],
+      "0.5": [
+       1,
+       3
+      ],
+      "0.33333": [
+       5
+      ],
+      "0.25": [
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": [
+      {
+       "query": [
+        1,
+        0.1,
+        0
+       ],
+       "limit": 3
+      },
+      {
+       "query": [
+        0,
+        0.1,
+        1
+       ],
+       "limit": 2,
+       "filter": {
+        "must": [
+         {
+          "key": "city",
+          "match": {
+           "value": "Berlin"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "query": {
+      "rrf": {
+       "k": 5,
+       "weights": [
+        3,
+        1
+       ]
+      }
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.39744
+       },
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.21429
+       },
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.2
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.2
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.39744": [
+       1
+      ],
+      "0.21429": [
+       4
+      ],
+      "0.2": [
+       2,
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": [
+      {
+       "query": [
+        1,
+        0.1,
+        0
+       ],
+       "limit": 3
+      },
+      {
+       "query": [
+        0,
+        0.1,
+        1
+       ],
+       "limit": 4
+      }
+     ],
+     "query": {
+      "fusion": "dbsf"
+     },
+     "score_threshold": 0.8
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.94623
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.94623": [
+       4
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": {
+      "query": [
+       1,
+       0.1,
+       0
+      ],
+      "limit": 3,
+      "prefetch": {
+       "query": [
+        0,
+        1,
+        0
+       ],
+       "limit": 3
+      }
+     },
+     "query": [
+      0,
+      0,
+      1
+     ],
+     "limit": 2
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 3,
+        "version": 1,
+        "score": 0.9245
+       },
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.27975
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.9245": [
+       3
+      ],
+      "0.27975": [
+       4
+      ],
+      "0.18814": [
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "fusion": "rrf"
+     }
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Validation failed: cannot apply Fusion without prefetches"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "prefetch": [
+      {
+       "query": [
+        1,
+        0.1,
+        0
+       ]
+      }
+     ],
+     "query": {
+      "rrf": {
+       "weights": [
+        1,
+        2
+       ]
+      }
+     }
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Wrong input: Validation failed: RRF weights length (2) does not match number of prefetches (1)"
+     },
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "mmr_relevance",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0.2,
+        0.1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 10,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "d": "2024-01-05T10:00:00Z",
+        "n": {
+         "x": 1
+        },
+        "on": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.3,
+        1,
+        0.2
+       ],
+       "payload": {
+        "city": "Paris",
+        "price": 25.5,
+        "tags": [
+         "b"
+        ],
+        "d": "2024-03-01",
+        "n": {
+         "x": 2
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.1,
+        0.4,
+        1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 40,
+        "tags": [],
+        "d": "2023-12-31T23:59:59+02:00",
+        "on": false
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.9,
+        0.5,
+        0.3
+       ],
+       "payload": {
+        "city": null,
+        "price": "free",
+        "n": {
+         "x": [
+          3,
+          4
+         ]
+        }
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        -0.7,
+        0.1,
+        0.6
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "nearest": [
+       1,
+       0.3,
+       0.1
+      ],
+      "mmr": {
+       "diversity": 0.7
+      }
+     },
+     "limit": 3
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "version": 1,
+        "score": 0.99562
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.5561
+       },
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.96024
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0.99562": [
+       1
+      ],
+      "-0.62717": [
+       5
+      ],
+      "0.5561": [
+       2
+      ],
+      "0.28207": [
+       3
+      ],
+      "0.96024": [
+       4
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "nearest": [
+       1,
+       0.3,
+       0.1
+      ],
+      "mmr": {
+       "diversity": 1.7
+      }
+     },
+     "limit": 3
+    },
+    "status": 422,
+    "response": {
+     "status": {
+      "error": "Validation error in JSON body: [internal.query.mmr.diversity: value 1.7000000476837158 invalid, must be from 0.0 to 1.0]"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "relevance_feedback": {
+       "target": [
+        1,
+        0,
+        0
+       ],
+       "feedback": [
+        {
+         "example": 1,
+         "score": 0.9
+        },
+        {
+         "example": 3,
+         "score": 0.1
+        }
+       ],
+       "strategy": {
+        "naive": {
+         "a": 1,
+         "b": 1,
+         "c": 1
+        }
+       }
+      }
+     },
+     "limit": 3
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "version": 1,
+        "score": 1.1822
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": 0.2258
+       },
+       {
+        "id": 5,
+        "version": 1,
+        "score": -1.7314
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "1.1822": [
+       4
+      ],
+      "0.2258": [
+       2
+      ],
+      "-1.7314": [
+       5
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "discover": {
+       "target": [
+        1,
+        0,
+        0
+       ],
+       "context": [
+        {
+         "positive": 1,
+         "negative": 3
+        }
+       ]
+      }
+     },
+     "limit": 3
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "version": 1,
+        "score": 1.7282
+       },
+       {
+        "id": 2,
+        "version": 1,
+        "score": -0.38995
+       },
+       {
+        "id": 5,
+        "version": 1,
+        "score": -0.71507
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "1.7282": [
+       4
+      ],
+      "-0.38995": [
+       2
+      ],
+      "-0.71507": [
+       5
+      ]
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/query",
+    "body": {
+     "query": {
+      "context": [
+       {
+        "positive": 1,
+        "negative": 3
+       },
+       {
+        "positive": 2,
+        "negative": 5
+       }
+      ]
+     },
+     "limit": 3
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 4,
+        "version": 1,
+        "score": 0.0
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    },
+    "ties": [
+     {
+      "0": [
+       4
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "aliases_everyday",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0.2,
+        0.1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 10,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "d": "2024-01-05T10:00:00Z",
+        "n": {
+         "x": 1
+        },
+        "on": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.3,
+        1,
+        0.2
+       ],
+       "payload": {
+        "city": "Paris",
+        "price": 25.5,
+        "tags": [
+         "b"
+        ],
+        "d": "2024-03-01",
+        "n": {
+         "x": 2
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.1,
+        0.4,
+        1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 40,
+        "tags": [],
+        "d": "2023-12-31T23:59:59+02:00",
+        "on": false
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.9,
+        0.5,
+        0.3
+       ],
+       "payload": {
+        "city": null,
+        "price": "free",
+        "n": {
+         "x": [
+          3,
+          4
+         ]
+        }
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        -0.7,
+        0.1,
+        0.6
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "create_alias": {
+        "collection_name": "${c1}",
+        "alias_name": "${c1}-live"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}-live/points/count",
+    "body": {},
+    "status": 200,
+    "response": {
+     "result": {
+      "count": 5
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/aliases",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "aliases": [
+       {
+        "alias_name": "${c1}-live",
+        "collection_name": "${c1}"
+       }
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}-live",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": false,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/aliases",
+    "body": {
+     "actions": [
+      {
+       "rename_alias": {
+        "old_alias_name": "${c1}-live",
+        "new_alias_name": "${c1}-new"
+       }
+      },
+      {
+       "delete_alias": {
+        "alias_name": "${c1}-gone"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-new/exists",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "exists": true
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "DELETE",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}-new/exists",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "exists": false
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: Collection `${c1}` doesn't exist!"
+     },
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "index_types",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {
+        "i": 5,
+        "f": 5.0,
+        "s": "5",
+        "b": true,
+        "u": "550E8400-e29b-41d4-a716-446655440000"
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0,
+        1
+       ],
+       "payload": {
+        "i": 7.5,
+        "f": 7,
+        "s": "x",
+        "b": "true",
+        "u": "nope"
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "i",
+        "range": {
+         "gte": 5
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "i": 5,
+         "f": 5.0,
+         "s": "5",
+         "b": true,
+         "u": "550E8400-e29b-41d4-a716-446655440000"
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "i": 7.5,
+         "f": 7,
+         "s": "x",
+         "b": "true",
+         "u": "nope"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "i",
+     "field_schema": {
+      "type": "integer",
+      "range": true,
+      "lookup": false
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "f",
+     "field_schema": "float"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 5,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "s",
+     "field_schema": "keyword"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 7,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "b",
+     "field_schema": "bool"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 9,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "u",
+     "field_schema": "uuid"
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 11,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "z",
+     "field_schema": "nope"
+    },
+    "status": 400,
+    "response": {
+     "status": {
+      "error": "Format error in JSON body: data did not match any variant of untagged enum PayloadFieldSchema at line 1 column 43"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/index?wait=true",
+    "body": {
+     "field_name": "i",
+     "field_schema": {
+      "type": "integer",
+      "range": false,
+      "lookup": false
+     }
+    },
+    "status": 422,
+    "response": {
+     "status": {
+      "error": "Validation error in JSON body: [field_schema.lookup: Validation error: the 'lookup' and 'range' capabilities can't be both disabled [{}]]"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "i",
+        "match": {
+         "value": 5
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "i": 5,
+         "f": 5.0,
+         "s": "5",
+         "b": true,
+         "u": "550E8400-e29b-41d4-a716-446655440000"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "f",
+        "match": {
+         "value": 5
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "i",
+        "range": {
+         "gte": 5
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "i": 5,
+         "f": 5.0,
+         "s": "5",
+         "b": true,
+         "u": "550E8400-e29b-41d4-a716-446655440000"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "u",
+        "match": {
+         "value": "550e8400-e29b-41d4-a716-446655440000"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "i": 5,
+         "f": 5.0,
+         "s": "5",
+         "b": true,
+         "u": "550E8400-e29b-41d4-a716-446655440000"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "b",
+        "match": {
+         "value": "true"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "i": 7.5,
+         "f": 7,
+         "s": "x",
+         "b": "true",
+         "u": "nope"
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "green",
+      "optimizer_status": "ok",
+      "indexed_vectors_count": 0,
+      "points_count": 2,
+      "segments_count": 4,
+      "config": {
+       "params": {
+        "vectors": {
+         "size": 2,
+         "distance": "Dot"
+        },
+        "shard_number": 1,
+        "replication_factor": 1,
+        "write_consistency_factor": 1,
+        "on_disk_payload": true
+       },
+       "hnsw_config": {
+        "m": 16,
+        "ef_construct": 100,
+        "full_scan_threshold": 10000,
+        "max_indexing_threads": 0,
+        "on_disk": false
+       },
+       "optimizer_config": {
+        "deleted_threshold": 0.2,
+        "vacuum_min_vector_number": 1000,
+        "default_segment_number": 0,
+        "max_segment_size": null,
+        "memmap_threshold": null,
+        "indexing_threshold": 10000,
+        "flush_interval_sec": 5,
+        "max_optimization_threads": null,
+        "prevent_unoptimized": null
+       },
+       "wal_config": {
+        "wal_capacity_mb": 32,
+        "wal_segments_ahead": 0,
+        "wal_retain_closed": 1
+       },
+       "quantization_config": null
+      },
+      "payload_schema": {
+       "u": {
+        "data_type": "uuid",
+        "points": 1
+       },
+       "s": {
+        "data_type": "keyword",
+        "points": 2
+       },
+       "f": {
+        "data_type": "float",
+        "points": 2
+       },
+       "b": {
+        "data_type": "bool",
+        "points": 1
+       },
+       "i": {
+        "data_type": "integer",
+        "params": {
+         "type": "integer",
+         "lookup": false,
+         "range": true,
+         "is_principal": null
+        },
+        "points": 1
+       }
+      },
+      "update_queue": {
+       "length": 0
+      }
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_and_update",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 3,
+      "distance": "Cosine"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0.2,
+        0.1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 10,
+        "tags": [
+         "a",
+         "b"
+        ],
+        "d": "2024-01-05T10:00:00Z",
+        "n": {
+         "x": 1
+        },
+        "on": true
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0.3,
+        1,
+        0.2
+       ],
+       "payload": {
+        "city": "Paris",
+        "price": 25.5,
+        "tags": [
+         "b"
+        ],
+        "d": "2024-03-01",
+        "n": {
+         "x": 2
+        }
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        0.1,
+        0.4,
+        1
+       ],
+       "payload": {
+        "city": "Berlin",
+        "price": 40,
+        "tags": [],
+        "d": "2023-12-31T23:59:59+02:00",
+        "on": false
+       }
+      },
+      {
+       "id": 4,
+       "vector": [
+        0.9,
+        0.5,
+        0.3
+       ],
+       "payload": {
+        "city": null,
+        "price": "free",
+        "n": {
+         "x": [
+          3,
+          4
+         ]
+        }
+       }
+      },
+      {
+       "id": 5,
+       "vector": [
+        -0.7,
+        0.1,
+        0.6
+       ],
+       "payload": {}
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "city",
+        "match": {
+         "value": "Berlin"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 2,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/delete?wait=true",
+    "body": {
+     "points": [
+      2,
+      99
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 3,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/count",
+    "body": {
+     "exact": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "count": 2
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/vectors?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 4,
+       "vector": [
+        0,
+        0,
+        1
+       ]
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 4,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points/vectors?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 98,
+       "vector": [
+        0,
+        0,
+        1
+       ]
+      }
+     ]
+    },
+    "status": 404,
+    "response": {
+     "status": {
+      "error": "Not found: No point with id 98 found"
+     },
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}/points/4",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "id": 4,
+      "payload": {
+       "city": null,
+       "price": "free",
+       "n": {
+        "x": [
+         3,
+         4
+        ]
+       }
+      },
+      "vector": [
+       0.0,
+       0.0,
+       1.0
+      ]
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/batch?wait=true",
+    "body": {
+     "operations": [
+      {
+       "upsert": {
+        "points": [
+         {
+          "id": 7,
+          "vector": [
+           1,
+           1,
+           1
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "set_payload": {
+        "payload": {
+         "a": 1
+        },
+        "points": [
+         7
+        ]
+       }
+      },
+      {
+       "delete": {
+        "points": [
+         4
+        ]
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": [
+      {
+       "operation_id": 6,
+       "status": "completed"
+      },
+      {
+       "operation_id": 7,
+       "status": "completed"
+      },
+      {
+       "operation_id": 8,
+       "status": "completed"
+      }
+     ],
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "with_vector": true
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 5,
+        "payload": {},
+        "vector": [
+         -0.7548294,
+         0.107832775,
+         0.6469967
+        ]
+       },
+       {
+        "id": 7,
+        "payload": {
+         "a": 1
+        },
+        "vector": [
+         0.57735026,
+         0.57735026,
+         0.57735026
+        ]
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {
+     "optimizers_config": {
+      "indexing_threshold": 1
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PATCH",
+    "path": "/collections/${c1}",
+    "body": {
+     "params": {
+      "on_disk_payload": false
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/collections/${c1}",
+    "body": null,
+    "status": 200,
+    "response": {
+     "result": {
+      "status": "yellow",
+      "optimizer_status": "ok",
+      "indexed_vectors_count": 0,
+      "points_count": 2,
+      "segments_count": 4,
+      "config": {
+       "params": {
+        "vectors": {
+         "size": 3,
+         "distance": "Cosine"
+        },
+        "shard_number": 1,
+        "replication_factor": 1,
+        "write_consistency_factor": 1,
+        "on_disk_payload": false
+       },
+       "hnsw_config": {
+        "m": 16,
+        "ef_construct": 100,
+        "full_scan_threshold": 10000,
+        "max_indexing_threads": 0,
+        "on_disk": false
+       },
+       "optimizer_config": {
+        "deleted_threshold": 0.2,
+        "vacuum_min_vector_number": 1000,
+        "default_segment_number": 0,
+        "max_segment_size": null,
+        "memmap_threshold": null,
+        "indexing_threshold": 1,
+        "flush_interval_sec": 5,
+        "max_optimization_threads": null,
+        "prevent_unoptimized": null
+       },
+       "wal_config": {
+        "wal_capacity_mb": 32,
+        "wal_segments_ahead": 0,
+        "wal_retain_closed": 1
+       },
+       "quantization_config": null
+      },
+      "payload_schema": {},
+      "update_queue": {
+       "length": 0
+      }
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "nested_filters",
+  "service": "qdrant",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}",
+    "body": {
+     "vectors": {
+      "size": 2,
+      "distance": "Dot"
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": true,
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "PUT",
+    "path": "/collections/${c1}/points?wait=true",
+    "body": {
+     "points": [
+      {
+       "id": 1,
+       "vector": [
+        1,
+        0
+       ],
+       "payload": {
+        "items": [
+         {
+          "k": "a",
+          "q": 1
+         },
+         {
+          "k": "b",
+          "q": 9
+         }
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "vector": [
+        0,
+        1
+       ],
+       "payload": {
+        "items": [
+         {
+          "k": "a",
+          "q": 9
+         }
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "vector": [
+        1,
+        1
+       ],
+       "payload": {
+        "items": {
+         "k": "a",
+         "q": 9
+        }
+       }
+      }
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "operation_id": 1,
+      "status": "completed"
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "nested": {
+         "key": "items",
+         "filter": {
+          "must": [
+           {
+            "key": "k",
+            "match": {
+             "value": "a"
+            }
+           },
+           {
+            "key": "q",
+            "range": {
+             "gt": 5
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "items": [
+          {
+           "k": "a",
+           "q": 9
+          }
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "items[].k",
+        "match": {
+         "value": "b"
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "items": [
+          {
+           "k": "a",
+           "q": 1
+          },
+          {
+           "k": "b",
+           "q": 9
+          }
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "key": "items[0].q",
+        "match": {
+         "value": 9
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 2,
+        "payload": {
+         "items": [
+          {
+           "k": "a",
+           "q": 9
+          }
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "filter": {
+      "must": [
+       {
+        "nested": {
+         "key": "items[]",
+         "filter": {
+          "must_not": [
+           {
+            "key": "k",
+            "match": {
+             "value": "a"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "items": [
+          {
+           "k": "a",
+           "q": 1
+          },
+          {
+           "k": "b",
+           "q": 9
+          }
+         ]
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/collections/${c1}/points/scroll",
+    "body": {
+     "with_payload": [
+      "items[].k"
+     ]
+    },
+    "status": 200,
+    "response": {
+     "result": {
+      "points": [
+       {
+        "id": 1,
+        "payload": {
+         "items": [
+          {
+           "k": "a"
+          },
+          {
+           "k": "b"
+          }
+         ]
+        }
+       },
+       {
+        "id": 2,
+        "payload": {
+         "items": [
+          {
+           "k": "a"
+          }
+         ]
+        }
+       },
+       {
+        "id": 3,
+        "payload": {
+         "items": {}
+        }
+       }
+      ],
+      "next_page_offset": null
+     },
+     "status": "ok",
+     "time": "<time>"
+    }
+   }
+  ]
+ }
+]
