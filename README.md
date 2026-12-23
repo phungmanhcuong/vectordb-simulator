@@ -5,7 +5,7 @@ service it imitates, on three versions of each.
 
 | Front | Versions | Covers |
 |---|---|---|
-| Qdrant REST API | 1.18, 1.19, 1.20 | collections, aliases, points, payloads, filters, search, the query API (recommend, discover, context, fusion, formula, mmr, order_by), groups, facets, distance matrix, sparse and multi vectors, strict mode, Qdrant's request validation and error texts |
+| Qdrant REST API | 1.18, 1.19, 1.20 | collections, aliases, points, payloads, filters, search, the query API (recommend, discover, context, fusion, formula, mmr, order_by, relevance feedback, random sample), groups, facets, distance matrix, sparse and multi vectors, strict mode, Qdrant's request validation and error texts |
 | Chroma HTTP API v2 | 1.3, 1.4, 1.5 | tenants, databases, collections (configuration, legacy hnsw: keys, rename), add/upsert/update/delete (also base64 embeddings), get and query with where and where_document, array metadata (1.5), Chroma's parser and validation errors |
 | pgvector | 0.8.7 on PostgreSQL 15, 16, 17 | in [postgres-simulator](https://github.com/phungmanhcuong/postgres-simulator) 0.4.0 |
 
@@ -103,16 +103,18 @@ print(best[0].point.id, round(best[0].score, 4))      # 1 0.9939
 
 Scenario files (hand-written ones, and hostile ones written by Gemini) are run on the real servers and on the simulator
 of each version; every status and body is compared. Each Gemini file was scored once before any fix (`first_runs`),
-then fixed; a held-out file per front was scored once on a frozen engine.
+then fixed. Files of requests the code had not seen show what to expect on your own:
 
-| Front | Gemini round files now (per version) | Held-out, scored once on the frozen engine |
-|---|---|---|
-| Qdrant 1.18 / 1.19 / 1.20 | 6 files: 39 to 40 of 40 each | 41 of 50 on each version |
-| Chroma 1.3 / 1.4 / 1.5 | 6 files: 36 to 40 of 37-40 each | 38 of 40 on each version |
+| Front | Gemini round files now (per version) | Held-out Gemini file, first run | Everyday requests, first run |
+|---|---|---|---|
+| Qdrant 1.18 / 1.19 / 1.20 | 6 files: 39 to 40 of 40 each | 41 of 50 scenarios | 8 of 18 scenarios, 93% of the requests |
+| Chroma 1.3 / 1.4 / 1.5 | 6 files: 36 to 40 of 37-40 each | 38 of 40 scenarios | 7 of 8 scenarios, 99% of the requests |
+
+What these runs found was fixed afterwards.
 
 The rest of each file is nondeterminism of the real server (recorded twice to tell) or a limit listed in
 [docs/limits.md](docs/limits.md). The tests replay every recording: `pytest -q`.
 
 More: [quickstart and pytest fixtures](docs/quickstart.md) · [recipes](docs/recipes.md) · [migrating](docs/migrating.md) ·
 [FAQ](docs/faq.md) · [how it works](docs/how-it-works.md) · [versions](docs/versions.md) · [limits](docs/limits.md) ·
-[comparison with other test doubles](docs/comparison.md) · [changelog](CHANGELOG.md)
+[comparison with other test doubles](docs/comparison.md) · [stories: what the tests check](docs/stories.md) · [changelog](CHANGELOG.md)

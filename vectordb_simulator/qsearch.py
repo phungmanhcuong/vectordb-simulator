@@ -58,8 +58,16 @@ def sigma(x: float) -> float:
 
 
 def unit(v) -> list:
-    n = norm(v)
-    return list(v) if n == 0 else [x / n for x in v]
+    """The vector at length one, in float32 as Qdrant computes it. Below 16 numbers every step is known (recorded: 48 of 48
+    vectors to the last digit); longer ones go through the CPU's vector instructions, whose last digit depends on the CPU."""
+    if len(v) >= 16:
+        n = f32(norm(v))
+        return list(v) if n == 0 else [x * f32(1 / n) for x in v]
+    v, total = [f32(x) for x in v], 0.0
+    for x in v:
+        total = f32(total + f32(x * x))
+    n = f32(math.sqrt(total))
+    return v if n == 0 else [x / n for x in v]
 
 
 class Space:
@@ -179,6 +187,29 @@ def rrf_k(lists: list, k: int, weights=None) -> dict:
     return out
 
 
+OPERATIONS = ("sum", "mult", "neg", "abs", "div", "sqrt", "pow", "exp", "log10", "ln", "geo_distance", "datetime", "datetime_key",
+              "lin_decay", "exp_decay", "gauss_decay")
+CONDITIONS = ("key", "is_empty", "is_null", "has_id", "has_vector", "nested", "must", "should", "must_not", "min_should")
+
+
+def formula_ok(e, version: tuple = (1, 20)) -> bool:
+    """Whether Qdrant's parser reads this as an expression."""
+    if isinstance(e, bool) or e is None:
+        return False
+    if isinstance(e, list):
+        return len(e) == 1 and formula_ok(e[0], version)
+    if not isinstance(e, dict):
+        return True
+    lists = ("sum", "mult") + (("max", "min") if version >= (1, 19) else ())       # max and min: from 1.19 (recorded)
+    for kind in lists:
+        if kind in e:
+            return isinstance(e[kind], list) and all(formula_ok(x, version) for x in e[kind])
+    for kind in ("neg", "abs", "sqrt", "exp", "log10", "ln"):
+        if kind in e:
+            return formula_ok(e[kind], version)
+    return any(k in e for k in OPERATIONS + CONDITIONS)
+
+
 def check_formula(e):
     """The checks Qdrant makes before running a formula."""
     if isinstance(e, dict):
@@ -188,6 +219,9 @@ def check_formula(e):
                 if scale is not None and scale <= 0:
                     shown = str(int(scale)) if scale == int(scale) else str(scale)
                     raise FormulaError(f"Validation failed: Decay scale should be non-zero positive, got {shown}.")
+        for kind in ("max", "min"):
+            if e.get(kind) == []:
+                raise FormulaError(f"Validation failed: `{kind}` needs at least one operand")
         for v in e.values():
             check_formula(v)
     elif isinstance(e, list):
@@ -251,8 +285,14 @@ def formula(expr, scores: list, payload: dict, defaults: dict, matches, values_o
                     got = defaults.get(e, defaults.get("$score") if n == 0 else None)
                 return float(got or 0.0)
             return num(e)
+        if isinstance(e, list) and len(e) == 1:           # recorded: read as {"neg": ...}
+            return -ev(e[0])
         if not isinstance(e, dict):
             raise FormulaError("bad expression")
+        if "max" in e:
+            return max(ev(x) for x in e["max"])
+        if "min" in e:
+            return min(ev(x) for x in e["min"])
         if "sum" in e:
             return sum(ev(x) for x in e["sum"])
         if "mult" in e:

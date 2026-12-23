@@ -1,0 +1,1465 @@
+[
+ {
+  "name": "get_filters",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_x"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0.5,
+       0.5,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "the red car",
+      "blue Car park",
+      "red wine",
+      null
+     ],
+     "metadatas": [
+      {
+       "n": 1,
+       "k": "x",
+       "ok": true
+      },
+      {
+       "n": 2.5,
+       "k": "y"
+      },
+      {
+       "n": 3,
+       "k": "x"
+      },
+      null
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "k": "x"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "n": {
+       "$gte": 2
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "n": {
+       "$ne": 1
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "k": {
+       "$in": [
+        "y",
+        "z"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "k": {
+       "$nin": [
+        "y"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$and": [
+       {
+        "k": "x"
+       },
+       {
+        "n": {
+         "$lt": 3
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$or": [
+       {
+        "k": "y"
+       },
+       {
+        "ok": true
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "n": 2
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "$and": [
+       {
+        "k": "x"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "n": {
+       "$bad": 1
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "k": "x",
+      "n": 1
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {}
+    }
+   }
+  ]
+ },
+ {
+  "name": "get_documents",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_x"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0.5,
+       0.5,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "the red car",
+      "blue Car park",
+      "red wine",
+      null
+     ],
+     "metadatas": [
+      {
+       "n": 1,
+       "k": "x",
+       "ok": true
+      },
+      {
+       "n": 2.5,
+       "k": "y"
+      },
+      {
+       "n": 3,
+       "k": "x"
+      },
+      null
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$contains": "red"
+     },
+     "include": [
+      "documents"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$contains": "car"
+     },
+     "include": [
+      "documents"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$not_contains": "red"
+     },
+     "include": [
+      "documents"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$regex": "^(red|blue)"
+     },
+     "include": [
+      "documents"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$not_regex": "wine$"
+     },
+     "include": [
+      "documents"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$and": [
+       {
+        "$contains": "red"
+       },
+       {
+        "$contains": "car"
+       }
+      ]
+     },
+     "include": [
+      "documents"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where_document": {
+      "$regex": "("
+     },
+     "include": [
+      "documents"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "get_paging",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_x"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0.5,
+       0.5,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "the red car",
+      "blue Car park",
+      "red wine",
+      null
+     ],
+     "metadatas": [
+      {
+       "n": 1,
+       "k": "x",
+       "ok": true
+      },
+      {
+       "n": 2.5,
+       "k": "y"
+      },
+      {
+       "n": 3,
+       "k": "x"
+      },
+      null
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 2,
+     "offset": 1
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "offset": 9
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "limit": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "c",
+      "a",
+      "zz"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "a"
+     ],
+     "include": [
+      "embeddings",
+      "metadatas",
+      "documents",
+      "uris"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "distances"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "nope"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "a",
+      "a"
+     ]
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/count"
+   }
+  ]
+ },
+ {
+  "name": "queries",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_x"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0.5,
+       0.5,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "the red car",
+      "blue Car park",
+      "red wine",
+      null
+     ],
+     "metadatas": [
+      {
+       "n": 1,
+       "k": "x",
+       "ok": true
+      },
+      {
+       "n": 2.5,
+       "k": "y"
+      },
+      {
+       "n": 3,
+       "k": "x"
+      },
+      null
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     "n_results": 2
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0.1,
+       0
+      ],
+      [
+       0,
+       0,
+       2
+      ]
+     ],
+     "n_results": 3,
+     "include": [
+      "distances"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0.1,
+       0
+      ]
+     ],
+     "n_results": 9,
+     "where": {
+      "k": "x"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0.1,
+       0
+      ]
+     ],
+     "n_results": 2,
+     "ids": [
+      "b",
+      "d"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0.1,
+       0
+      ]
+     ],
+     "where_document": {
+      "$contains": "red"
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0
+      ]
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": []
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0.1,
+       0
+      ]
+     ],
+     "n_results": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "n_results": 1
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       0.1,
+       0
+      ]
+     ],
+     "n_results": 1,
+     "include": [
+      "embeddings",
+      "documents"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "writes",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_x"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0.5,
+       0.5,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "the red car",
+      "blue Car park",
+      "red wine",
+      null
+     ],
+     "metadatas": [
+      {
+       "n": 1,
+       "k": "x",
+       "ok": true
+      },
+      {
+       "n": 2.5,
+       "k": "y"
+      },
+      {
+       "n": 3,
+       "k": "x"
+      },
+      null
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "e"
+     ],
+     "embeddings": [
+      [
+       9,
+       9,
+       9
+      ],
+      [
+       1,
+       1,
+       1
+      ]
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "ids": [
+      "a",
+      "e"
+     ],
+     "include": [
+      "embeddings"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/upsert",
+    "body": {
+     "ids": [
+      "a",
+      "f"
+     ],
+     "embeddings": [
+      [
+       2,
+       0,
+       0
+      ],
+      [
+       3,
+       0,
+       0
+      ]
+     ],
+     "metadatas": [
+      {
+       "new": 1
+      },
+      null
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/update",
+    "body": {
+     "ids": [
+      "b",
+      "zz"
+     ],
+     "documents": [
+      "changed",
+      null
+     ],
+     "metadatas": [
+      {
+       "k": null,
+       "z": "1"
+      },
+      null
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "include": [
+      "embeddings",
+      "documents",
+      "metadatas"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "ids": [
+      "a",
+      "zz"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {
+     "where": {
+      "n": 3
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/delete",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "g"
+     ],
+     "embeddings": [
+      [
+       1,
+       2
+      ]
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "h",
+      "h"
+     ],
+     "embeddings": [
+      [
+       1,
+       2,
+       3
+      ],
+      [
+       1,
+       2,
+       3
+      ]
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "i"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "i",
+      ""
+     ],
+     "embeddings": [
+      [
+       1,
+       2,
+       3
+      ],
+      [
+       1,
+       2,
+       3
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "spaces",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_x",
+     "configuration": {
+      "hnsw": {
+       "space": "cosine"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "embeddings": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0.5,
+       0.5,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ]
+     ],
+     "documents": [
+      "the red car",
+      "blue Car park",
+      "red wine",
+      null
+     ],
+     "metadatas": [
+      {
+       "n": 1,
+       "k": "x",
+       "ok": true
+      },
+      {
+       "n": 2.5,
+       "k": "y"
+      },
+      {
+       "n": 3,
+       "k": "x"
+      },
+      null
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       1,
+       0
+      ]
+     ],
+     "include": [
+      "distances"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "ip_col",
+     "configuration": {
+      "hnsw": {
+       "space": "ip",
+       "ef_search": 50
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${4.id}/add",
+    "body": {
+     "ids": [
+      "a",
+      "b"
+     ],
+     "embeddings": [
+      [
+       1,
+       2
+      ],
+      [
+       3,
+       -4
+      ]
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${4.id}/query",
+    "body": {
+     "query_embeddings": [
+      [
+       1,
+       1
+      ]
+     ],
+     "include": [
+      "distances"
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "bad_space",
+     "configuration": {
+      "hnsw": {
+       "space": "l1"
+      }
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "meta_space",
+     "metadata": {
+      "hnsw:space": "cosine"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "collections",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_x",
+     "metadata": {
+      "a": 1
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_x"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_x",
+     "get_or_create": true,
+     "metadata": {
+      "b": 2
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_x"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/none"
+   },
+   {
+    "method": "PUT",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}",
+    "body": {
+     "new_name": "col_y",
+     "new_metadata": {
+      "z": true
+     }
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_y"
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "x"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "bad name"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "a..b"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {}
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_y"
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/col_y"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections_count"
+   }
+  ]
+ },
+ {
+  "name": "metadata_types",
+  "service": "chroma",
+  "resources": {
+   "db": "database"
+  },
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases",
+    "body": {
+     "name": "${db}"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections",
+    "body": {
+     "name": "col_x"
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "a"
+     ],
+     "embeddings": [
+      [
+       1
+      ]
+     ],
+     "metadatas": [
+      {
+       "i": 1,
+       "f": 1.0,
+       "b": false,
+       "s": "",
+       "n": null
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {}
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "b"
+     ],
+     "embeddings": [
+      [
+       1
+      ]
+     ],
+     "metadatas": [
+      {
+       "o": {
+        "x": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "c"
+     ],
+     "embeddings": [
+      [
+       1
+      ]
+     ],
+     "metadatas": [
+      {}
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/add",
+    "body": {
+     "ids": [
+      "d"
+     ],
+     "embeddings": [
+      [
+       "x"
+      ]
+     ]
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "f": 1
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "i": 1.0
+     }
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/api/v2/tenants/default_tenant/databases/${db}/collections/${1.id}/get",
+    "body": {
+     "where": {
+      "b": false
+     }
+    }
+   }
+  ]
+ }
+]

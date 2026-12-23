@@ -442,6 +442,9 @@ def _field(cond: dict, payload: dict, indexes: dict, version: tuple = (1, 20)) -
         text_params = (index.get("params") or {"type": "text"}) if index.get("data_type") == "text" else None
         return _match(cond["match"], vals, text_params, version, index)
     if "range" in cond:
+        index = indexes.get(key) or {}
+        if index.get("data_type") == "integer" and (index.get("params") or {}).get("range", True) is not False:
+            vals = [v for v in vals if _is_int(v) or isinstance(v, float) and v == int(v)]     # the index holds integers only
         return _range(cond["range"], vals)
     if "values_count" in cond:
         found = raw_values(payload, key)
@@ -495,7 +498,7 @@ def _condition(cond: dict, indexes: dict, version: tuple = (1, 20)) -> Callable:
     if "nested" in cond:
         n = cond["nested"]
         inner = compile_filter(n["filter"], indexes, version)
-        key = n["key"]
+        key = n["key"].removesuffix("[]")
 
         class _P:
             def __init__(self, point, payload):
@@ -558,7 +561,8 @@ def select_payload(payload: dict, spec):
         if "exclude" in spec:
             out = _deep(payload)
             for key in _many(spec["exclude"]):
-                delete_key(out, key)
+                if not any(kind == "at" for kind, _ in _steps(key)):       # recorded: an index in a selector is ignored
+                    delete_key(out, key)
             return out
     return payload
 
@@ -576,26 +580,14 @@ _NOTHING = object()
 
 def _project(v, steps):
     """The part of v the path keeps, or _NOTHING. Arrays met without [] keep nothing inside (recorded: "arr": [])."""
-    if not steps:
+    if not steps or not isinstance(v, (dict, list)):   # a plain value on the way stays as it is (recorded)
         return _deep(v)
     (kind, arg), rest = steps[0], steps[1:]
-    if kind == "key":
-        if isinstance(v, dict):
-            if arg not in v:
-                return _NOTHING
-            got = _project(v[arg], rest)
-            return _NOTHING if got is _NOTHING else {arg: got}
-        if isinstance(v, list):
-            return []
-        return _NOTHING
+    if isinstance(v, dict):
+        return {arg: _project(v[arg], rest)} if kind == "key" and arg in v else {}
     if kind == "all":
-        if not isinstance(v, list):
-            return _NOTHING
-        out = [x for x in (_project(e, rest) for e in v) if x is not _NOTHING]
-        return out
-    if isinstance(v, list):                            # recorded: an index in a selector keeps nothing
-        return []
-    return _NOTHING
+        return [_project(e, rest) for e in v]
+    return []                                          # recorded: an index in a selector keeps nothing
 
 
 def _merge(dst, src):
@@ -674,6 +666,8 @@ def _delete(node, steps):
             del node[arg]
     elif kind == "all":
         if isinstance(node, list):
+            if not rest:
+                node.clear()                           # recorded: "a[]" empties the array
             for e in node:
                 _delete(e, rest)
     elif isinstance(node, list) and 0 <= arg < len(node) and rest:   # an element itself is never removed

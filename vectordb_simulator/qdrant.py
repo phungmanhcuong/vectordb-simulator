@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import random
 import time
 import uuid
 from json.decoder import scanstring
@@ -217,6 +218,7 @@ class Simulator(Persistent):
         self.collections: dict[str, QCollection] = {}
         self.aliases: dict[str, str] = {}
         self.calls: list = []
+        self.random = random.Random(0)                 # what {"sample": "random"} draws from; seed it for another order
         if path is not None:
             self._open_store(path, snapshot_every)
 
@@ -285,6 +287,8 @@ class Simulator(Persistent):
         if len(parts) < 2 or parts[0] != "collections":
             raise QError(404, "")
         name, rest = parts[1], parts[2:]
+        if rest[:2] == ["points", "query"]:
+            data = qvalidate.read_vectors(data)
         try:
             self._validate(method, rest, data)
         except qvalidate.Format as e:
@@ -1235,10 +1239,11 @@ class Simulator(Persistent):
             raise not_found(f"Collection {name} not found")
         return c
 
-    def _example(self, c: QCollection, sp: qsearch.Space, ex, lookup):
+    def _example(self, c: QCollection, sp: qsearch.Space, ex, lookup, as_given: bool = False):
         """(prepared vector, id to leave out of the results or None) for a vector or a point id."""
         if isinstance(ex, (list, dict)):
-            return self._prepare(sp, ex), None
+            ready = self._prepare(sp, ex)
+            return ([f32(x) for x in ex] if as_given and sp.kind == "dense" else ready), None
         pid = parse_id(ex)
         src, name = c, sp.name
         if lookup:
@@ -1422,7 +1427,14 @@ class Simulator(Persistent):
             rows = self._ordered_rows(c, fake, pred)
             off = q.get("offset") or 0
             return [(p, 1.0, 0, ov) for ov, p in rows[off:off + q.get("limit", 10)]]
+        if isinstance(query, dict) and "sample" in query:
+            pred = qfilter.compile_filter(q.get("filter"), c.payload_schema, self.major)
+            pts = [p for p in (candidates if candidates is not None else c.core.points.values()) if pred(p)]
+            self.random.shuffle(pts)
+            return [(p, 1.0, 0) for p in pts[:q.get("limit", 10)]]
         sp = self._space(c, using)
+        if isinstance(query, dict) and "relevance_feedback" in query:
+            return self._feedback(c, sp, query["relevance_feedback"], q, lookup, candidates, limit)
         if isinstance(query, dict) and "recommend" in query:
             return self._recommend(c, sp, query["recommend"], q, lookup, candidates, limit)
         if isinstance(query, dict) and ("discover" in query or "context" in query):
@@ -1436,6 +1448,34 @@ class Simulator(Persistent):
         if mmr:
             return self._mmr(c, sp, vec, q, mmr, exclude, candidates)
         return [(p, s, None) for p, s in self._rank(c, sp, vec, q, exclude=exclude, candidates=candidates,
+                                                     limit=limit)]
+
+    def _feedback(self, c, sp, spec: dict, q: dict, lookup, candidates, limit) -> list:
+        """a * similarity to the target, plus for every two examples (gap of their scores) ** b * c * (how much closer the point
+        is to the better one). Fitted on recordings of two, three and four examples."""
+        a, b, weight = (float(spec["strategy"]["naive"][k]) for k in "abc")
+        target, leave_out = self._example(c, sp, spec["target"], lookup)
+        exclude = {leave_out} if leave_out is not None else set()
+        examples = []
+        for item in spec["feedback"]:
+            vec, pid = self._example(c, sp, item["example"], lookup)
+            exclude |= {pid} if pid is not None else set()
+            if vec is not None:
+                examples.append((float(item["score"]), vec))
+        examples.sort(key=lambda x: -x[0])
+
+        def scorer(p):
+            stored = p.vectors.get(sp.name)
+            if stored is None:
+                return None
+            near = [sp.similarity(stored, v, c.stats) for _, v in examples]
+            s = a * sp.similarity(stored, target, c.stats)
+            for i, (high, _) in enumerate(examples):
+                for j in range(i + 1, len(examples)):
+                    if high > examples[j][0]:
+                        s += (high - examples[j][0]) ** b * weight * (near[i] - near[j])
+            return s, s
+        return [(p, s, None) for p, s in self._rank(c, sp, None, q, exclude=exclude, candidates=candidates, scorer=scorer,
                                                      limit=limit)]
 
     def _mmr(self, c, sp, vec, q: dict, mmr: dict, exclude, candidates) -> list:
@@ -1462,10 +1502,10 @@ class Simulator(Persistent):
             left.pop()
         return [(p, s, None) for p, s in picked]
 
-    def _examples(self, c, sp, items, lookup):
+    def _examples(self, c, sp, items, lookup, as_given: bool = False):
         vecs, ids = [], set()
         for ex in items or []:
-            v, pid = self._example(c, sp, ex, lookup)
+            v, pid = self._example(c, sp, ex, lookup, as_given)
             if v is not None:                          # a point without this vector does not count
                 vecs.append(v)
             if pid is not None:
@@ -1474,8 +1514,9 @@ class Simulator(Persistent):
 
     def _recommend(self, c, sp, rec: dict, q: dict, lookup, candidates, limit) -> list:
         strategy = rec.get("strategy", "average_vector")
-        pos, pids = self._examples(c, sp, rec.get("positive"), lookup)
-        neg, nids = self._examples(c, sp, rec.get("negative"), lookup)
+        plain = strategy == "average_vector"           # vectors of the request go into the average as they are (recorded)
+        pos, pids = self._examples(c, sp, rec.get("positive"), lookup, plain)
+        neg, nids = self._examples(c, sp, rec.get("negative"), lookup, plain)
         exclude = pids | nids
         if strategy == "average_vector":
             if not pos:

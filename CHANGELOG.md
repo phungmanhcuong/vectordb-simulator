@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.3.0] - 2026-12-23
+
+### Added
+- Qdrant queries: `relevance_feedback`, `{"sample": "random"}` (seed it with `sim.random.seed(...)`), and `max` and `min` in
+  formulas from 1.19 on.
+- Two new files of recorded everyday requests, one per server, and one with the rules behind what they found
+  (`tests/fixtures`). On their first run 8 of 18 Qdrant and 7 of 8 Chroma scenarios agreed.
+
+### Fixed
+- Cosine vectors have the digits real Qdrant stores (every digit below 16 numbers; the last digit of longer ones depends on
+  the CPU of the server).
+- `recommend` with `average_vector` averages the vectors of a request as they are sent, not at length one.
+- A point without `vector` or `id` is a format error and uses no operation number.
+- `[[1, 2], [3, 4]]` as a query is read as a sparse vector, as Qdrant reads it.
+- Unknown queries and unknown expressions in a formula are refused instead of ignored.
+- `range` on a field with an integer index sees whole numbers only.
+- `items[]` works as the key of a nested filter and in payload selectors, and empties an array when it is deleted.
+- Chroma refuses an empty id.
+
+### Changed
+- The tests are stories: [docs/stories.md](docs/stories.md) lists what the simulators are checked to do.
+- [docs/limits.md](docs/limits.md) is rewritten from a new check of every entry; entries that no longer hold are gone.
+
 ## [0.2.1] - 2026-12-07
 
 ### Fixed

@@ -476,6 +476,8 @@ class Simulator(Persistent):
         for k, v in cols.items():
             if v is not None and len(v) != n:
                 raise invalid("Inconsistent number of IDs, embeddings, documents, URIs and metadatas")
+        if "" in ids:
+            raise invalid("Empty ID, ID must have at least one character")
         for i, md in enumerate(cols["metadatas"] or []):
             if md is not None and not isinstance(md, dict):
                 raise unparsable(f"metadatas[{i}]: invalid type: {unexpected(md)}, expected a map at line 1 column "

@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import math
 
+from . import qsearch
+
 
 class Format(Exception):
     """A format error; `path` (keys into the body) marks where it is reported, None for the end of the body."""
@@ -196,10 +198,62 @@ def check_search_like(b: dict, name: str, prefix: str, depth: str = "", version:
             if isinstance(p, dict):
                 check_search_like(p, name, prefix, f"{depth}prefetch[{n}].", version=version)
         q = b.get("query")
+        if isinstance(q, dict) and not _query_ok(q, version):
+            raise Format("Expected some form of vector, id, or a type of query")
         if isinstance(q, dict) and "order_by" in q:
             ob = q["order_by"]
             if isinstance(ob, dict) and ob.get("direction") not in (None, "asc", "desc"):
                 raise Format("Expected some form of vector, id, or a type of query")
+
+
+QUERIES = ("nearest", "recommend", "discover", "context", "order_by", "fusion", "rrf", "formula", "sample",
+           "relevance_feedback", "indices", "text", "image", "object")
+
+
+def _query_ok(q: dict, version: tuple) -> bool:
+    """Whether Qdrant's parser reads this object as one of its queries."""
+    if "formula" in q:
+        return qsearch.formula_ok(q["formula"], version)
+    if "sample" in q:
+        return q["sample"] == "random"
+    if "relevance_feedback" in q:
+        spec = q["relevance_feedback"]
+        naive = (spec.get("strategy") or {}).get("naive") if isinstance(spec, dict) else None
+        return isinstance(naive, dict) and all(_is_num(naive.get(k)) for k in "abc") and "target" in spec and \
+            isinstance(spec.get("feedback"), list) and all(isinstance(x, dict) and "example" in x and _is_num(x.get("score"))
+                                                           for x in spec["feedback"])
+    return any(k in q for k in QUERIES)
+
+
+def two_rows(v):
+    """A list of two rows whose first holds only whole numbers from 0 on is read as a sparse vector [indices, values] by the
+    query API (recorded on 1.18, 1.19 and 1.20)."""
+    if isinstance(v, list) and len(v) == 2 and all(isinstance(r, list) for r in v) and v[0] and \
+            all(_is_int(x) and 0 <= x < 2 ** 32 for x in v[0]) and all(_is_num(x) for x in v[1]):
+        return {"indices": v[0], "values": v[1]}
+    return v
+
+
+def read_vectors(b):
+    """A query body with every vector read as the query API reads it."""
+    if not isinstance(b, dict):
+        return b
+    out = dict(b)
+    if isinstance(out.get("searches"), list):
+        out["searches"] = [read_vectors(x) for x in out["searches"]]
+    if out.get("prefetch"):
+        pre = out["prefetch"]
+        out["prefetch"] = [read_vectors(x) for x in pre] if isinstance(pre, list) else read_vectors(pre)
+    q = two_rows(out.get("query"))
+    if isinstance(q, dict):
+        q = {k: two_rows(v) if k == "nearest" else v for k, v in q.items()}
+        for kind in ("recommend", "discover", "relevance_feedback"):
+            if isinstance(q.get(kind), dict):
+                q[kind] = {k: two_rows(v) if k == "target" else [two_rows(x) for x in v]
+                           if k in ("positive", "negative") and isinstance(v, list) else v for k, v in q[kind].items()}
+    if "query" in out:
+        out["query"] = q
+    return out
 
 
 def check_points_body(where: str, method: str, b, raw_len: int, version: tuple = (1, 20)):
@@ -228,6 +282,23 @@ def check_points_body(where: str, method: str, b, raw_len: int, version: tuple =
                                                             and (start is None or _is_num(start)
                                                                  or isinstance(start, str)))):
             raise Format("Expected a string, or an object with a key, direction and/or start_from")
+    if where == "points/batch":                        # the whole body is read before any operation runs
+        for n, op in enumerate(b["operations"] if isinstance(b.get("operations"), list) else []):
+            for kind, at in (("upsert", "points"), ("update_vectors", "points/vectors")):
+                if isinstance(op, dict) and isinstance(op.get(kind), dict):
+                    try:
+                        check_points_body(at, "PUT", op[kind], 0, version)
+                    except Format:
+                        raise Format("data did not match any variant of untagged enum UpdateOperation",
+                                     ["operations", n, None]) from None
+    if where in ("points", "points/vectors") and method == "PUT":
+        for n, p in enumerate(b["points"] if isinstance(b.get("points"), list) else []):
+            for need in ("id", "vector"):
+                if isinstance(p, dict) and need not in p:
+                    raise Format(f"missing field `{need}`", [] if where == "points" else ["points", n])
+        for need in ("ids", "vectors"):
+            if isinstance(b.get("batch"), dict) and need not in b["batch"]:
+                raise Format(f"missing field `{need}`", [])
     if where == "points" and method == "POST":
         ids = b.get("ids")
         if not isinstance(ids, list):
@@ -282,7 +353,7 @@ def _vector_struct_ok(vec) -> bool:
 def upsert_vectors_ok(b: dict) -> bool:
     """False when a point's vector is not any shape Qdrant reads (the upsert answers without a position)."""
     for p in b.get("points") or []:
-        if isinstance(p, dict) and not _vector_struct_ok(p.get("vector")):
+        if isinstance(p, dict) and (p.get("vector") is None or not _vector_struct_ok(p["vector"])):
             return False
     return True
 
@@ -302,6 +373,13 @@ def check_points_rules(where: str, method: str, b) -> list:
         q = b.get("query")
         if isinstance(q, dict) and "indices" in q:
             out += _sparse_rules(q, "internal.query")
+        elif isinstance(q, dict) and isinstance(q.get("nearest"), dict) and "indices" in q["nearest"]:
+            out += _sparse_rules(q["nearest"], "internal.query.nearest")
+        elif isinstance(q, dict) and "relevance_feedback" in q and not q["relevance_feedback"]["feedback"]:
+            out.append("internal.query.relevance_feedback.__all__: feedback elements must be non-empty")
+        elif isinstance(q, dict) and "relevance_feedback" in q and q["relevance_feedback"]["strategy"]["naive"]["b"] < 0:
+            b_ = float(q["relevance_feedback"]["strategy"]["naive"]["b"])
+            out.append(f"internal.query.relevance_feedback.strategy.naive.b: value {b_} invalid, must be 0.0 or larger")
         elif isinstance(q, list) and q and isinstance(q[0], list):
             out += _multi_rules(q, "internal.query")
     if where == "points/search":
